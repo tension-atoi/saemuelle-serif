@@ -115,6 +115,12 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **`3`** : la panse du bas repart sous la langue du milieu, la jonction est pleine.
     - **`U`** : vrai pied à congé sous le fût droit (au lieu d'un petit éperon), raccord du fût gauche sans marche.
     - **Cédille** : un seul trait (spline) qui descend, s'enroule et finit en goutte, au lieu de trois morceaux de plume ronde.
+26. **Troisième passe (v2.005).**
+    - **`g`** : les deux boucles n'étaient pas reliées (le lien s'arrêtait avant la panse du haut). Le lien est maintenant une spline tangente aux deux boucles ; l'oreille finit en goutte effilée.
+    - **`5`** : le fût n'est plus un trait droit et raide : il penche (son haut part vers la droite), légèrement galbé, et forme un seul trait de plume avec la panse ; bec au bout de la barre.
+    - **`S` `s`** : petits becs verticaux aux deux bouts, comme au `C`, au lieu de bouts de plume coupés en biais.
+    - **`y`** et **`&`** : queue et bras finis en goutte effilée (`trait_goutte()`, l'équivalent de `goutte_arc()` pour un trait libre).
+    - **`6` `9`** : goutte du haut effilée.
 
 ## Le nom : Sæmuelle Serif
 
