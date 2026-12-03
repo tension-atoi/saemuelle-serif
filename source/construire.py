@@ -17,7 +17,7 @@ from crenage import paires
 from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.005"
+VERSION = "2.006"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")

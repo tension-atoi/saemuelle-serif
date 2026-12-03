@@ -121,6 +121,10 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **`S` `s`** : petits becs verticaux aux deux bouts, comme au `C`, au lieu de bouts de plume coupés en biais.
     - **`y`** et **`&`** : queue et bras finis en goutte effilée (`trait_goutte()`, l'équivalent de `goutte_arc()` pour un trait libre).
     - **`6` `9`** : goutte du haut effilée.
+27. **Quatrième passe (v2.006).**
+    - **`&`** : le bras finit en bec vertical (comme au `C`) et le pied part en goutte effilée, au lieu de bouts de plume coupés.
+    - **`C`** : un petit bec aussi au bout de la courbe du bas, pour répondre à celui du haut.
+    - **`3`** : la langue du milieu n'est plus un morceau rapporté : l'arc du haut se prolonge vers la gauche et s'amincit en petite goutte ; la panse du bas part dessous, coupée net (plus de creux ni de lèvre).
 
 ## Le nom : Sæmuelle Serif
 
