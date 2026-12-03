@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fabrique les deux polices Fil d'Or (Titre et Texte) : glyphes.py + fontes.py → fonts/*.ttf et *.woff2.
+"""Fabrique les deux polices Sæmuelle Serif (Titre et Texte) : glyphes.py + fontes.py → fonts/*.ttf et *.woff2.
 Usage : python3 source/construire.py [dossier_de_sortie]"""
 import os, sys
 from fontTools.agl import AGL2UV
@@ -13,7 +13,7 @@ from fontes import FONTES
 from glyphes import fabriquer
 
 VERSION = "2.000"
-COPYRIGHT = "Copyright 2026 Les auteurs de Fil d'Or"
+COPYRIGHT = 'Copyright 2026 Les auteurs de Sæmuelle Serif, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
 ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla"}
@@ -102,7 +102,7 @@ def construire(P, sortie):
         "copyright": COPYRIGHT, "familyName": P["nom"], "styleName": "Regular",
         "uniqueFontIdentifier": f"{VERSION};{P['ps']}", "fullName": P["nom"], "version": f"Version {VERSION}",
         "psName": P["ps"], "licenseDescription": LICENCE, "licenseInfoURL": "https://openfontlicense.org",
-        "description": "Police a empattements dessinee en code (plume large). Licence OFL 1.1.",
+        "description": "Police à empattements dessinée en code (plume large). Licence OFL 1.1.",
     })
     fb.setupOS2(sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
                 sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400)

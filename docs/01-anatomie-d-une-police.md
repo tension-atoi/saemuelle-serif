@@ -62,7 +62,7 @@ largeur d'avance 601 · marge gauche 70
 - Un glyphe = **un ou plusieurs contours fermés**, chacun une suite de points.
 - Dans TrueType, les courbes sont des **B-splines quadratiques** : un point « de contrôle » (hors courbe) tire la courbe entre deux points « sur la courbe » (le format PostScript/CFF, lui, utilise des courbes de Bézier cubiques).
 - Le sens du contour compte : l'extérieur tourne dans un sens, les trous dans l'autre. Le rendu utilise la règle du **nombre d'enroulement** pour savoir ce qui est plein.
-- Les accents (`é`, `à`…) ne sont pas recopiés : un glyphe peut être un **composite** = « le glyphe `e` + le glyphe `acute` décalé de (dx, dy) ». C'est ce que fait Fil d'Or.
+- Les accents (`é`, `à`…) ne sont pas recopiés : un glyphe peut être un **composite** = « le glyphe `e` + le glyphe `acute` décalé de (dx, dy) ». C'est ce que fait Sæmuelle Serif.
 
 ## Les formats voisins
 
@@ -70,7 +70,7 @@ largeur d'avance 601 · marge gauche 70
 |---|---|
 | **TTF** | SFNT + contours quadratiques (`glyf`), hinting riche ; le standard Windows |
 | **OTF** | SFNT + contours cubiques (`CFF`/`CFF2`) ; Adobe/Microsoft, 1996 ; norme ISO/IEC 14496-22 |
-| **WOFF / WOFF2** | le même SFNT **compressé** (zlib / Brotli) pour le web ; norme W3C. Fil d'Or Titre : 20 852 → 8 288 octets |
+| **WOFF / WOFF2** | le même SFNT **compressé** (zlib / Brotli) pour le web ; norme W3C. Sæmuelle Serif Titre : 21 724 → 8 480 octets |
 | **Polices variables** | une table `fvar` + des deltas (`gvar`) : un fichier, tous les poids |
 | **UFO / .glyphs** | *sources* éditables, pas des polices installables |
 

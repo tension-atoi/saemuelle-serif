@@ -9,7 +9,7 @@ def test(ok, msg):
     if not ok: echecs.append(msg)
 
 TEXTE = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"-()/$€«»—–’"
-         "àâäéèêëîïôöùûüÿçÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇœŒ&·\u00a0")
+         "àâäéèêëîïôöùûüÿçÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇœŒæÆ&·\u00a0")
 manque = sorted({c for c in TEXTE if ord(c) not in cm})
 test(not manque, f"tous les caractères du jeu de base sont couverts {('— manque : ' + ''.join(manque)) if manque else ''}")
 test(f.getGlyphOrder()[0] == ".notdef", "le glyphe 0 est .notdef")

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Spécimen « en situation » : titre en Fil d'Or Titre, texte courant en Fil d'Or Texte, à taille de lecture.
+"""Spécimen « en situation » : titre en Sæmuelle Serif Titre, texte courant en Sæmuelle Serif Texte, à taille de lecture.
 Usage : duo.py dossier_fonts sortie.png"""
 import sys, textwrap
 from PIL import Image, ImageDraw, ImageFont
 d, out = sys.argv[1], sys.argv[2]
-T = lambda s: ImageFont.truetype(f"{d}/FilDorTitre-Regular.ttf", s)
-X = lambda s: ImageFont.truetype(f"{d}/FilDorTexte-Regular.ttf", s)
+T = lambda s: ImageFont.truetype(f"{d}/SaemuelleSerifTitre-Regular.ttf", s)
+X = lambda s: ImageFont.truetype(f"{d}/SaemuelleSerifTexte-Regular.ttf", s)
 encre, or_ = "#1d1a14", "#9a7b3c"
 im = Image.new("RGB", (1600, 1180), "#fbf8f1"); dr = ImageDraw.Draw(im)
-dr.text((80, 60), "ATELIER · JOAILLERIE · DEPUIS 1998", font=X(22), fill=or_)
-dr.text((74, 100), "L'éclat du fil d'or", font=T(132), fill=encre)
+dr.text((80, 60), "ATELIER · JOAILLERIE · SUR MESURE", font=X(22), fill=or_)
+dr.text((74, 100), "Sæmuelle", font=T(150), fill=encre)
 dr.text((80, 270), "Bagues, alliances & créations sur mesure", font=T(52), fill=encre)
 para = ("Chaque pièce naît d'un dessin à la main, puis prend forme à l'établi : l'or est fondu, étiré, "
         "façonné. Nous choisissons nos pierres une à une, pour leur éclat autant que pour leur histoire. "

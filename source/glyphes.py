@@ -86,6 +86,26 @@ def fabriquer(P):
         D.rect(xm - tb, ym - bk * 0.6, xm, ym + bk * 0.6)
         return W
 
+    @def_("AE", 0.3)
+    def _(D):
+        """Æ : la jambe fine du A monte jusqu'au fût du E, qui remplace la jambe épaisse."""
+        We = 500 * cu
+        xg = sl + 20                                   # pied de la jambe gauche
+        xE = xg + 0.34 * H * cu                        # fût du E
+        D.ligne((xg, 0), (xE - w * 0.3, H), dt, 0, H)
+        pied(D, xg)
+        yb = H * 0.27
+        D.rect(xg + (xE - w * 0.3 - xg) * yb / H, yb - t / 2, xE, yb + t / 2)
+        montant(D, xE, 0, H)
+        D.rect(xE - sl, 0, xE, ts)
+        fin = xE + We - sl
+        D.rect(xE - w * 0.3 - dt, H - t, fin, H); bec_bas(D, fin - tb, H)
+        D.rect(xE, 0, fin, t); bec_haut(D, fin - tb, 0)
+        ym, xm = H * 0.52, xE + (We * 0.80 - sl)
+        D.rect(xE, ym - t / 2, xm, ym + t / 2)
+        D.rect(xm - tb, ym - bk * 0.6, xm, ym + bk * 0.6)
+        return fin
+
     @def_("F")
     def _(D):
         W = 470 * cu; xs = sl
@@ -362,6 +382,20 @@ def fabriquer(P):
         D.anneau(0, -ov, xs + w / 2, XH + ov)
         montant(D, xs, 0, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2); D.rect(xs, 0, xs + sl, ts)
         return W
+
+    @def_("ae")
+    def _(D):
+        """æ : la panse du a, son fût… et le e posé SUR ce fût (un seul trait vertical pour deux lettres)."""
+        W = 500 * cu; xs = W - sl
+        D.anneau(0, -ov, xs + w / 2, XH + ov)
+        montant(D, xs, 0, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2)        # pas d'empattement de pied : le e prend le relais
+        D.ox = xs - w / 2                                                  # le flanc gauche du e = le fût du a
+        We = 470 * cu
+        rx, ry = (We - w) / 2, (XH + 2 * ov - t) / 2
+        yb = XH * 0.47
+        D.trait([(w / 2 + 10, yb), (We - w / 2, yb)] + arc(We / 2, XH / 2, rx, ry, 0, 322)[1:])
+        D.ox = 0
+        return xs - w / 2 + We
 
     @def_("g")
     def _(D):
