@@ -23,6 +23,8 @@ h1, h2 { font-family: "Sæmuelle Serif Titre", serif; }
 body   { font-family: "Sæmuelle Serif Texte", serif; }
 ```
 
+Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page.
+
 Couverture : A–Z a–z 0–9, ponctuation courante, `& · $ € « » — –`, accents français, `œ Œ æ Æ`.
 
 ## Reconstruire
@@ -47,6 +49,7 @@ Pour modifier le dessin : les **paramètres** (épaisseurs, contraste, empatteme
 | `source/fontes.py` | les deux jeux de paramètres : **le caractère de chaque police** |
 | `source/glyphes.py` | une recette par glyphe, commune aux deux polices |
 | `source/moteur.py` | la plume large : balayage, ellipses, découpes |
+| `source/crenage.py` | crénage optique mesuré sur les contours |
 | `source/construire.py` | dessin → contours → fichiers TTF/WOFF2 |
 | `fonts/` | polices compilées |
 | `outils/` | inspection, vérification, spécimens |

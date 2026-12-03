@@ -7,7 +7,7 @@
 | Plein (`w`) · délié le plus fin (`2×nb`) | 100 · 22 | 70 · 30 |
 | Axe (inclinaison de la plume `ang`) | 22° | 22° |
 | Capitales / minuscules / ascendantes | 650 / 405 / 720 | 650 / 425 / 720 |
-| Fichier | `SaemuelleSerifTitre-Regular.ttf` (25,4 Ko) · `.woff2` (10,2 Ko) | `SaemuelleSerifTexte-Regular.ttf` (26,1 Ko) · `.woff2` (10,6 Ko) |
+| Fichier | `SaemuelleSerifTitre-Regular.ttf` (40,1 Ko) · `.woff2` (12,8 Ko) | `SaemuelleSerifTexte-Regular.ttf` (41,8 Ko) · `.woff2` (13,2 Ko) |
 
 Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui associe Cormorant Garamond (titres fins) et EB Garamond (texte). **Aucun contour n'est tiré de ces polices** : elles n'ont servi que de direction d'ambiance.
 
@@ -37,10 +37,11 @@ source/fontes.py     ← 2 jeux de paramètres (Titre, Texte)
 source/glyphes.py    ← 1 recette par glyphe : montants, panses, arcs, empattements, accents
 source/moteur.py     ← la plume : balayage, enveloppes convexes, découpe, ellipses
         │
+source/crenage.py    ← mesure l'espace perçu entre chaque paire de lettres → valeurs de crénage
 source/construire.py ← polygones → contours TrueType → fusion (skia-pathops)
         │               → accents composites, œ/Œ, .notdef → 10 tables → TTF + WOFF2
         ▼
-fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regular.{ttf,woff2}   (127 glyphes chacune)
+fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regular.{ttf,woff2}   (132 glyphes chacune, avec GSUB + GPOS)
 ```
 
 ## Ce que l'œil a corrigé (journal de mise au point)
@@ -69,6 +70,22 @@ La première version serif était un Didot. Jugée pas assez belle, elle a été
 14. **Accents trop petits, trop hauts, mal pointés.** Ils sont maintenant dessinés posés sur y = 0 (aigu et grave : pointe fine en bas, haut plus plein ; circonflexe : chevron plus épais au sommet ; tréma : points plus gros) et `construire.py` les monte à 58 unités au-dessus de la hauteur de la lettre (x-height ou capitale). Avant, sur une capitale, l'accent sortait du cadre. La cédille est un vrai crochet qui continue sa tige.
 15. **Le `5`** : fût et panse ne se rencontraient pas. Le fût s'arrête maintenant exactement où la panse commence.
 
+## Ligatures et crénage
+
+Ce sont les deux tables qui font passer d'un alphabet à une police **de composition**.
+
+**Ligatures (`GSUB`, fonction `liga`).** Quand `f` précède `i`, la boule du `f` percutait le point du `i`. La règle `sub f i by f_i;` remplace la paire par un glyphe unique : le `i` perd son point, et le crochet du `f` passe au-dessus. Dans `fl`, `ffl`, le crochet se raccorde au biseau du `l`; dans `ff`, les deux `f` partagent barre et crochet. Cinq glyphes : `f_f f_i f_l f_f_i f_f_l`, aussi accessibles par U+FB00 à U+FB04. Elles sont fabriquées dans `construire.py` en posant les dessins existants les uns sur les autres (`poser()`), sans nouveau dessin.
+
+**Crénage (`GPOS`, fonction `kern`).** Un crénage ne se saisit pas à la main (2 704 paires de lettres, deux polices). `source/crenage.py` le **mesure** sur les contours finis :
+1. pour chaque paire, il balaie les deux silhouettes ligne par ligne et note l'écart horizontal ;
+2. un vide plus large que 260 unités compte pour 260, sinon un grand trou sous le bras d'un `T` écraserait tout ;
+3. la moyenne est l'« espace perçu », comparée à celle de `n-n` ou `H-H` ;
+4. on corrige la moitié de la différence (corriger tout écrase les lettres), arrondi à 5 unités, jamais en dessous de 38 unités d'écart réel pour que deux empattements ne se touchent jamais.
+
+Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme `e`). Au total : environ 1 800 paires de base, 5 000 paires de glyphes. Résultat visible : `AV`, `AT`, `TA`, `LT`, `To`, `Yo`, `WA` se resserrent, `AR` reste propre.
+
+**Piège rencontré.** Mon premier rendu de contrôle ignorait les trous (le `o` sortait plein, le `é` disparaissait) : les contours composites et les contreformes ont besoin du bon remplissage. Le test fiable est de laisser HarfBuzz faire (Pillow avec `Layout.RAQM`) et de comparer `-kern -liga` à la version complète.
+
 ## Le nom : Sæmuelle Serif
 
 - **æ** (U+00E6) est une vraie lettre, pas un effet graphique : il se tape, se cherche et se copie comme tel.
@@ -86,8 +103,8 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 
 ## Limites connues / suites possibles
 
-- **Pas de ligatures** (table `GSUB`) : dans « fil », la boule du `f` frôle le point du `i`. Une ligature `fi` est la suite naturelle.
-- **Pas de crénage** (table `GPOS`) : `AV`, `To`, `Ty`… restent un peu lâches.
+- **Crénage seulement entre lettres** : pas de paires avec chiffres, ponctuation ou guillemets (`1.`, `« A`).
+- **Ligatures limitées à f** : `fi fl ff ffi ffl`. Pas de `ct`, `st` ni de `Th`.
 - **Contours polygonaux** : les courbes sont faites de petits segments (tous les 6°), invisibles à l'usage mais pas « purs ». Une étape suivante serait d'en tirer de vraies courbes quadratiques.
 - **Pas de hinting**, un seul style chacune (pas d'italique ni de gras).
 - Couverture : A–Z a–z 0–9, ponctuation courante, `& · $ € « » — –`, accents français, `œ Œ æ Æ`. Manquent `@ % # + = * _ [ ] { }` et les autres langues.

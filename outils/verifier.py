@@ -28,4 +28,8 @@ for x in f.getGlyphOrder():
     if hasattr(gl, "xMin") and f["hmtx"][x][1] != gl.xMin: faux.append(x)
 test(not faux, f"marge gauche (hmtx) = xMin pour tous les glyphes {faux[:5] if faux else ''}")
 test(all(f["hmtx"][x][0] > 0 for x in f.getGlyphOrder()), "toutes les largeurs d'avance sont > 0")
+feats = {fr.FeatureTag for t in ("GSUB", "GPOS") if t in f for fr in f[t].table.FeatureList.FeatureRecord}
+test({"liga", "kern"} <= feats, "tables GSUB (liga) et GPOS (kern) présentes")
+test(all(n in f.getGlyphOrder() for n in ("f_f", "f_i", "f_l", "f_f_i", "f_f_l")), "les 5 glyphes de ligature existent")
+test(all(ord(c) in cm for c in "\ufb00\ufb01\ufb02\ufb03\ufb04"), "ligatures de présentation ﬀ ﬁ ﬂ ﬃ ﬄ dans la cmap")
 sys.exit(1 if echecs else 0)

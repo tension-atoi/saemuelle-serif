@@ -11,6 +11,8 @@ from fontTools.ttLib.removeOverlaps import removeOverlaps
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fontes import FONTES
 from glyphes import fabriquer
+from crenage import paires
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
 VERSION = "2.000"
 COPYRIGHT = 'Copyright 2026 Les auteurs de Sæmuelle Serif, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
@@ -70,6 +72,39 @@ def construire(P, sortie):
         polys = p1 + [[(x + dec, y) for x, y in p] for p in p2]
         glyphes[nom], largeurs[nom] = contour(polys, sb), round(dec + W2 + 2 * sb)
 
+    # ligatures f : fi fl ff ffi ffl. Le crochet du f passe au-dessus de la lettre suivante : le i perd son point,
+    # le l se raccorde au crochet, le deuxième f reçoit le premier sur son fût.
+    H, XH, ASC, w, t = P["H"], P["XH"], P["ASC"], P["w"], P["t"]
+
+    def pts(polys):
+        return [p for poly in polys for p in poly]
+
+    def poser(prev, nxt, nom):
+        hx = max(x for x, y in pts(prev) if y > ASC * 0.8)                       # le bout du crochet
+        barre = max(x for x, y in pts(prev) if XH - t * 1.5 <= y <= XH + 1)      # le bout de la barre
+        if nom == "dotlessi":
+            dec = barre - min(x for x, y in pts(nxt)) + 18
+        elif nom == "l":
+            dec = hx - min(x for x, y in pts(nxt) if y > ASC - 60) - 14
+        else:                                                                   # un second f
+            dec = hx - min(x for x, y in pts(nxt) if y > ASC - 120) - 12
+        suite = [[(x + dec, y) for x, y in poly] for poly in nxt]
+        pont = []
+        if nom == "f":                                                          # barre commune
+            g = min(x for x, y in pts(suite) if XH - t * 1.5 <= y <= XH + 1)
+            pont = [[(barre - 6, XH - t), (barre - 6, XH), (g + 6, XH), (g + 6, XH - t)]]
+        return prev + suite + pont
+
+    LIGS = {"f_f": ["f", "f"], "f_i": ["f", "dotlessi"], "f_l": ["f", "l"],
+            "f_f_i": ["f", "f", "dotlessi"], "f_f_l": ["f", "f", "l"]}
+    for nom, parts in LIGS.items():
+        polys = list(dessins[parts[0]][0])
+        for nxt in parts[1:]:
+            polys = poser(polys, dessins[nxt][0], nxt)
+        xa = min(x for x, y in pts(polys)); xb = max(x for x, y in pts(polys))
+        x0 = xa - sb * 0.4                                         # le f commence plus tôt que son dessin (chasse)
+        glyphes[nom], largeurs[nom] = contour(polys, sb * 0.4 - xa + 0), round(xb - xa + 2 * sb * 0.4)
+
     H, XH = P["H"], P["XH"]
     W0 = 0.62 * H
     glyphes[".notdef"] = contour([[(40, 0), (40, H), (W0, H), (W0, 0)], [(80, 40), (W0 - 40, 40), (W0 - 40, H - 40), (80, H - 40)]])
@@ -90,6 +125,7 @@ def construire(P, sortie):
     for n in ordre:
         if len(n) == 1:
             cmap[ord(n)] = n
+    cmap.update({0xFB00: "f_f", 0xFB01: "f_i", 0xFB02: "f_l", 0xFB03: "f_f_i", 0xFB04: "f_f_l"})
     cmap.update({0x20: "space", 0xA0: "space", 0x27: "quotesingle", 0x131: "dotlessi", 0x153: "oe", 0x152: "OE"})
 
     fb = FontBuilder(1000, isTTF=True)
@@ -117,6 +153,26 @@ def construire(P, sortie):
             font["hmtx"][n] = (font["hmtx"][n][0], getattr(g, "xMin", 0))
     f = TTFont(chemin); caler_marges(f); f.save(chemin)
     f = TTFont(chemin); removeOverlaps(f); caler_marges(f)
+    # --- GSUB : ligatures ; GPOS : crénage mesuré sur les contours (voir crenage.py)
+    lettres = {c: ("U" if c.isupper() else "l") for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"}
+    classes = {c: [c] for c in lettres}
+    for nom_c, (base, _) in COMPOSES.items():
+        classes["i" if base == "dotlessi" else base].append(nom_c)
+    classes["i"].append("dotlessi")
+    for nom_l, dern in {"f_f": "f", "f_i": "i", "f_l": "l", "f_f_i": "i", "f_f_l": "l"}.items():
+        classes[dern].append(nom_l)
+    kern = paires(f, lettres, (P["H"], P["XH"]))
+    lignes = []
+    for (a, b), v in sorted(kern.items()):
+        for ga in classes[a]:
+            for gb in classes[b]:
+                lignes.append(f"    pos {ga} {gb} {v};")
+    fea = ("languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
+           "feature liga {\n    sub f f i by f_f_i;\n    sub f f l by f_f_l;\n    sub f f by f_f;\n"
+           "    sub f i by f_i;\n    sub f l by f_l;\n} liga;\n"
+           "feature kern {\n" + "\n".join(lignes) + "\n} kern;\n")
+    addOpenTypeFeaturesFromString(f, fea)
+    print(f"  crénage : {len(kern)} paires de base, {len(lignes)} paires de glyphes ; 5 ligatures")
     f["head"].flags |= 0b11
     f.save(chemin)
     f.flavor = "woff2"; f.save(chemin.replace(".ttf", ".woff2"))

@@ -277,7 +277,19 @@ def fabriquer(P):
     def _(D):
         W = 700 * cu
         D.anneau(0, -ov, W, H + ov)
-        D.trait([(W * 0.42, ey), (W * 0.62, -40), (W * 0.86, -110), (W * 1.04, -150)])
+        # queue : une seule forme, courbe, mince au départ (dans la lettre) et plus pleine vers l'extérieur
+        e0, e1 = max(dt * 0.8, 22), max(dt * 1.7, 44)
+        P0, P1, P2 = (W * 0.40, ey + 14), (W * 0.66, -70), (W * 1.00, -118)
+        gauche, droite = [], []
+        for k in range(25):
+            u = k / 24
+            x = (1 - u) ** 2 * P0[0] + 2 * u * (1 - u) * P1[0] + u * u * P2[0]
+            y = (1 - u) ** 2 * P0[1] + 2 * u * (1 - u) * P1[1] + u * u * P2[1]
+            dx = 2 * (1 - u) * (P1[0] - P0[0]) + 2 * u * (P2[0] - P1[0])
+            dy = 2 * (1 - u) * (P1[1] - P0[1]) + 2 * u * (P2[1] - P1[1])
+            L = math.hypot(dx, dy); e = (e0 + (e1 - e0) * u ** 1.3) / 2
+            gauche.append((x - dy / L * e, y + dx / L * e)); droite.append((x + dy / L * e, y - dx / L * e))
+        D.poly(gauche + droite[::-1])
         return W
 
     @def_("C")
@@ -350,6 +362,8 @@ def fabriquer(P):
         cy = -110 + ey + ryh
         montant(D, xj, cy, H); tete(D, xj, H)
         D.trait(arc(xj - rxh, cy, rxh, ryh, 12, -150))
+        x, y = pol(xj - rxh, cy, rxh, ryh, -150)
+        goutte(D, x + w * 0.05, y + w * 0.12, w * 0.30)                  # petite goutte au lieu du bout de plume brut
         return W
 
     @def_("U")
