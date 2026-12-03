@@ -66,7 +66,7 @@ def paragraphe(x, y, s, chemin, taille, mesure, interligne, couleur=ENCRE):
 MG = 140                                  # marge
 X1 = LARG - MG
 espace(MG, 120, "SÆMUELLE SERIF  —  SPÉCIMEN", 15, ENCRE)
-espace(X1, 120, "VERSION 2.006  ·  SIL OFL 1.1", 15, GRIS, droite=True)
+espace(X1, 120, "VERSION 2.007  ·  SIL OFL 1.1", 15, GRIS, droite=True)
 CORPS = 400                               # le nom remplit exactement la mesure, calé sur l'encre (pas la chasse)
 g0, _, g1, _ = dr.textbbox((0, 0), "Sæmuelle Serif", font=fonte(TITRE, CORPS), anchor="ls")
 CORPS = CORPS * (X1 - MG) / ((g1 - g0) / K)

@@ -17,7 +17,7 @@ from crenage import paires
 from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.006"
+VERSION = "2.007"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
@@ -131,7 +131,7 @@ def construire(P, sortie):
             glyphes[nom], largeurs[nom] = contour(polys, m - x0), round(x1 - x0 + 2 * m)
 
     # signes mathématiques : même chasse, centrés (comme dans toute police bien faite)
-    MATH = ("plus", "equal", "less", "greater", "multiply", "divide")
+    MATH = ("plus", "equal", "less", "greater", "multiply", "divide", "plusminus")
     cible = max(largeurs[n_] for n_ in MATH)
     for n_ in MATH:
         xs_ = [x for p_ in dessins[n_][0] for x, _ in p_]
@@ -162,13 +162,13 @@ def construire(P, sortie):
             dec = hx - min(x for x, y in pts(nxt) if y > ASC - 120) - 12
         suite = [[(x + dec, y) for x, y in poly] for poly in nxt]
         pont = []
-        if nom == "f":                                                          # barre commune
+        if nom.startswith("f"):                                                 # barre commune
             g = min(x for x, y in pts(suite) if XH - t * 1.5 <= y <= XH + 1)
             pont = [[(barre - 6, XH - t), (barre - 6, XH), (g + 6, XH), (g + 6, XH - t)]]
         return prev + suite + pont
 
-    LIGS = {"f_f": ["f", "f"], "f_i": ["f", "dotlessi"], "f_l": ["f", "l"],
-            "f_f_i": ["f", "f", "dotlessi"], "f_f_l": ["f", "f", "l"]}
+    # fi et fl sont dessinés d'un tenant dans glyphes.py ; ffi et ffl = un f posé devant eux
+    LIGS = {"f_f": ["f", "f"], "f_f_i": ["f", "f_i"], "f_f_l": ["f", "f_l"]}
     for nom, parts in LIGS.items():
         polys = list(dessins[parts[0]][0])
         for nxt in parts[1:]:

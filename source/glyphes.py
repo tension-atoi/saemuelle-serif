@@ -317,11 +317,12 @@ def fabriquer(P):
     @def_("W", 0.15)
     def _(D):
         W = 940 * cu; q = W / 4
-        D.ligne((sl, H), (q + 4 - dw * 0.3, -12), dw, -12, H)
+        dW = dw * 0.84                                       # quatre traits : pleins un peu allégés (sinon la lettre penche)
+        D.ligne((sl, H), (q + 4 - dW * 0.3, -12), dW, -12, H)
         D.ligne((q + 4, -12), (2 * q, H * 0.92), dt, -12, H)
-        D.ligne((2 * q - 10, H), (3 * q - 4 - dw * 0.3, -12), dw, -12, H)
+        D.ligne((2 * q - 10, H), (3 * q - 4 - dW * 0.3, -12), dW, -12, H)
         D.ligne((3 * q - 4, -12), (W - sl, H), dt, -12, H)
-        tete(D, sl, H, ep=dw * 1.1, conges=False); tete(D, W - sl, H, ep=dt * 1.4, conges=False); tete(D, 2 * q - 10, H, l=sl * 0.8, r=sl * 0.8, ep=dw, conges=False)
+        tete(D, sl, H, ep=dW * 1.1, conges=False); tete(D, W - sl, H, ep=dt * 1.4, conges=False); tete(D, 2 * q - 10, H, l=sl * 0.8, r=sl * 0.8, ep=dW, conges=False)
         return W
 
     @def_("M", 0.8)
@@ -382,7 +383,7 @@ def fabriquer(P):
         D.anneau(0, -ov, W, H + ov)
         # queue : une seule forme, courbe, mince au départ (dans la lettre) et plus pleine vers l'extérieur
         e0, e1 = max(dt * 0.8, 22), max(dt * 1.7, 44)
-        P0, P1, P2 = (W * 0.40, ey + 14), (W * 0.66, -70), (W * 1.00, -118)
+        P0, P1, P2 = (W * 0.40, ey + 14), (W * 0.64, -60), (W * 0.90, -96)
         gauche, droite = [], []
         for k in range(25):
             u = k / 24
@@ -1005,7 +1006,10 @@ def fabriquer(P):
         return W
 
     def coin(D, x):
-        D.poly([(x - w * 0.45, H), (x + w * 0.45, H), (x + t * 0.3, H * 0.70), (x - t * 0.3, H * 0.70)])
+        """Guillemet droit : une larme qui tombe (tête ronde, pointe fine), au lieu d'un coin taillé à plat."""
+        r = w * 0.50; yc = H - r
+        tete_ = [(x + r * math.cos(u), yc + r * math.sin(u)) for u in (2 * math.pi * k / 48 for k in range(48))]
+        D.poly(enveloppe(tete_ + [(x - t * 0.22, H * 0.68), (x + t * 0.22, H * 0.68)]))
 
     @def_("quotesingle")
     def _(D):
@@ -1140,10 +1144,13 @@ def fabriquer(P):
 
     @def_("asterisk")
     def _(D):
-        W = 330 * cu; cy = H - 150; r = 105
-        for a in (90, 30, -30):
-            c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
-            D.ligne((W / 2 - c * r, cy - sn * r), (W / 2 + c * r, cy + sn * r), t * 1.25, ext0=False, ext1=False)
+        """Cinq pétales en larme (fins au centre, ronds au bout), au lieu de trois bâtons croisés."""
+        W = 400 * cu; cx, cy = W / 2, H - 175; R = 150; rb = max(w * 0.36, 24); rc = max(t * 0.45, 12)
+        for k in range(5):
+            u = math.radians(90 + 72 * k); ux, uy = math.cos(u), math.sin(u)
+            bx, by = cx + ux * (R - rb), cy + uy * (R - rb)
+            D.poly(enveloppe([(bx + rb * math.cos(v), by + rb * math.sin(v)) for v in (2 * math.pi * j / 36 for j in range(36))] +
+                             [(cx + rc * math.cos(v), cy + rc * math.sin(v)) for v in (2 * math.pi * j / 12 for j in range(12))]))
         return W
 
     @def_("underscore", 0.3)
@@ -1192,8 +1199,9 @@ def fabriquer(P):
 
     @def_("asciicircum")
     def _(D):
-        W = 440 * cu
-        D.trait([(60, H - 190), (W / 2, H - 10), (W - 60, H - 190)]); return W
+        W = 440 * cu; h = 200; y0 = H - h; c0, c1 = max(t * 0.6, 16), max(w * 0.62, 34)
+        # comme l'accent du ê : jambe gauche déliée, jambe droite pleine, pointe vive
+        D.poly([(50, y0), (W / 2, H), (W - 50, y0), (W - 50 - c1 * 1.25, y0), (W / 2, H - c1 * 1.15), (50 + c0 * 1.3, y0)]); return W
 
     @def_("degree")
     def _(D):
@@ -1309,6 +1317,111 @@ def fabriquer(P):
     def _(D):
         p_, W_, _, _ = G["O"]()
         D.polys += p_; D.ligne((-14, -26), (W_ + 14, H + 26), dt * 1.2, -30, H + 30, ext0=False, ext1=False); return W_
+
+    # ---- LIGATURES fi, fl dessinées d'un tenant (construire.py s'en sert telles quelles) ------------------------
+    def demi_f(D, xs):
+        rx, ry = 120, 95
+        montant(D, xs, 0, ASC - ry); pied(D, xs, r=sl * 1.15)
+        return rx, ry
+
+    @def_("f_i", 0.4)
+    def _(D):
+        """fi : la barre du f file jusqu'au fût du i, dont la tête en biseau naît dans la barre ;
+        la goutte du f tient lieu de point."""
+        xs = sl + 10; rx, ry = demi_f(D, xs)
+        D.trait(arc(xs + rx, ASC - ey - ry, rx, ry, 192, 54))
+        goutte_arc(D, xs + rx, ASC - ey - ry, rx, ry, 40, 1, w * 0.40, k=0.15)
+        xi = xs + 262 * cu
+        D.rect(xs - sl * 1.05, XH - t, xi, XH)
+        montant(D, xi, 0, XH); pied(D, xi)
+        D.poly([(xi - w / 2, XH - t), (xi - w / 2, XH), (xi + w / 2, XH + 16), (xi + w / 2, XH - t)])   # haut du i en léger biseau
+        D.chasse = (xs - sl, xi + sl)
+        return xi + sl
+
+    @def_("f_l", 0.4)
+    def _(D):
+        """fl : le crochet du f ne s'arrête plus en goutte devant le l : il passe au-dessus et devient le haut du l."""
+        xs = sl + 10; rx, ry = demi_f(D, xs)
+        cx, cy = xs + rx, ASC - ey - ry
+        xl = xs + 268 * cu
+        crochet = arc(cx, cy, rx, ry, 192, 96)
+        pont = spline_c2([pol(cx, cy, rx, ry, 104), pol(cx, cy, rx, ry, 96), pol(cx, cy, rx, ry, 88),
+                          (xl - 34, ASC - ey - 30), (xl, ASC - ey - 84), (xl, ASC - ey - 130)], 10)[13:]
+        D.trait(crochet + pont)
+        montant(D, xl, 0, ASC - ey - 110); pied(D, xl)
+        D.rect(xs - sl * 1.05, XH - t, xs + sl * 1.25, XH)
+        D.chasse = (xs - sl, xl + sl)
+        return xl + sl
+
+    # ---- SIGNES AJOUTÉS EN 2.007 : © ® £ § ± -----------------------------------------------------------------
+    def plume_fine(f):
+        """Un Dessin dont la plume (inclinée) est réduite d'un facteur f : pour les lettres dans © et ®."""
+        P2 = dict(P); P2["na"], P2["nb"] = P["na"] * f, P["nb"] * f
+        return Dessin(P2)
+
+    def cercle_signe(D, W):
+        cx, cy, R = W / 2, H / 2, W / 2 - fin_t
+        D.trait(arc(cx, cy, R, R + 6, 0, 360), a=fin_t, b=fin_t, n=14)
+        return cx, cy, R
+
+    @def_("copyright")
+    def _(D):
+        W = H + 40; cx, cy, R = cercle_signe(D, W)
+        T = plume_fine(0.55); rx, ry = R * 0.46, R * 0.52
+        T.trait(arc(cx + 6, cy, rx, ry, 42, 318))
+        D.polys += T.polys
+        return W
+
+    @def_("registered")
+    def _(D):
+        W = H + 40; cx, cy, R = cercle_signe(D, W)
+        T = plume_fine(0.55); e = w * 0.55
+        x0, yb, yh = cx - R * 0.30, cy - R * 0.50, cy + R * 0.50
+        T.rect(x0 - e / 2, yb, x0 + e / 2, yh)
+        ym = cy + R * 0.02; rb = (yh - ym) / 2 - T.ey * 0.5
+        xb = cx + R * 0.05
+        T.trait([(x0, yh - T.ey)] + arc(xb, (yh + ym) / 2, R * 0.26, rb, 90, -90) + [(x0, ym + T.ey * 0.3)])
+        T.ligne((xb, ym), (cx + R * 0.42, yb), e * 0.95, yb, ym, ext1=True)
+        T.rect(x0 - e / 2 - R * 0.10, yb, x0 + e / 2 + R * 0.10, yb + t * 0.7)
+        T.rect(cx + R * 0.30, yb, cx + R * 0.56, yb + t * 0.7)
+        D.polys += T.polys
+        return W
+
+    @def_("sterling")
+    def _(D):
+        """£ : un crochet en haut (goutte, comme le f), un fût qui descend en s'inclinant, une barre, et une base
+        ondulée qui part d'une petite boucle."""
+        W = 560 * cu
+        cx, cy, rx, ry = W * 0.56, H * 0.72, W * 0.25, H * 0.28 - ey
+        haut = arc(cx, cy, rx, ry, 30, 180)
+        fut = spline_c2([pol(cx, cy, rx, ry, 170), pol(cx, cy, rx, ry, 180), (cx - rx + 4, H * 0.40),
+                         (W * 0.30, H * 0.16), (W * 0.17, ey + 14)], 12)[13:]
+        D.trait(haut + fut)
+        goutte_arc(D, cx, cy, rx, ry, 16, 1, w * 0.40, k=0.15)
+        base = spline_c2([(W * 0.02, ey + 50), (W * 0.12, ey + 10), (W * 0.30, ey + 34), (W * 0.62, ey + 2), (W * 0.94, ey + 18)], 12)
+        trait_coupe(D, base, ymin=0)
+        D.rect(W * 0.06, H * 0.46 - t * 0.5, W * 0.62, H * 0.46 + t * 0.5)
+        return W
+
+    @def_("section")
+    def _(D):
+        """§ : deux S qui s'enchaînent ; la panse du bas du premier et celle du haut du second font la boucle du milieu."""
+        W = 420 * cu; cx, cy = W / 2, H * 0.42
+        rx, ry = W / 2 - ex - W * 0.05, H * 0.165
+        D.trait(arc(cx, cy, rx, ry, 0, 360))                                  # la boucle du milieu
+        haut = spline_c2([(W * 0.86, H * 0.86), (W * 0.52, H - ey), (W * 0.10, H * 0.79), (W * 0.50, cy + ry * 1.10),
+                          (cx + rx, cy + ry * 0.35), (cx + rx, cy)], 16)
+        D.trait(haut)
+        D.trait([(W - x, 2 * cy - y) for x, y in haut])                       # le même, tourné d'un demi-tour
+        return W
+
+    @def_("plusminus")
+    def _(D):
+        W = 440 * cu; r = W / 2 - 70; yp = YC + 60                          # même chasse que + = × ÷ < >
+        D.rect(40, yp - t * 0.5, W - 40, yp + t * 0.5)
+        D.rect(W / 2 - t * 0.55, yp - r, W / 2 + t * 0.55, yp + r)
+        D.rect(40, yp - r - 70 - t * 0.5, W - 40, yp - r - 70 + t * 0.5)
+        return W
 
     # ---- ACCENTS (centrés sur x = 0, posés SUR la ligne y = 0 ; construire.py les monte au-dessus de la lettre) ----
     ah = 128                                   # hauteur des accents

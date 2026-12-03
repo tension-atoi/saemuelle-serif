@@ -125,6 +125,11 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **`&`** : le bras finit en bec vertical (comme au `C`) et le pied part en goutte effilée, au lieu de bouts de plume coupés.
     - **`C`** : un petit bec aussi au bout de la courbe du bas, pour répondre à celui du haut.
     - **`3`** : la langue du milieu n'est plus un morceau rapporté : l'arc du haut se prolonge vers la gauche et s'amincit en petite goutte ; la panse du bas part dessous, coupée net (plus de creux ni de lèvre).
+28. **Planche complète et nouveaux signes (v2.007).**
+    - **Nouveaux** : `© ® £ § ±`. Les lettres du © et du ® sont tracées avec une plume réduite (même angle) dans un cercle fin ; le `£` a un crochet à goutte comme le `f` ; le `§` est une boucle fermée prise entre deux demi-S.
+    - **`fi` `fl`** dessinées d'un tenant (`glyphes.py`) au lieu d'être collées : dans `fi` la barre du f file jusqu'au i ; dans `fl` le crochet du f passe au-dessus et devient le haut du l. `ffi` et `ffl` posent un f devant.
+    - **`'` `"`** : des larmes (tête ronde, pointe fine) au lieu de coins plats. **`*`** : cinq pétales en larme. **`^`** : dessiné comme l'accent du ê (jambe déliée, jambe pleine).
+    - **`W`** : pleins allégés (il paraissait penché). **`Q`** : queue raccourcie.
 
 ## Le nom : Sæmuelle Serif
 
@@ -148,6 +153,6 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 - **Ligatures limitées à f** : `fi fl ff ffi ffl`. Pas de `ct`, `st` ni de `Th`.
 - **Contours polygonaux** : les courbes sont faites de petits segments (tous les 6°), invisibles à l'usage mais pas « purs ». Une étape suivante serait d'en tirer de vraies courbes quadratiques.
 - **Pas de hinting**, un seul style chacune (pas d'italique ni de gras).
-- Couverture : Latin-1 complet (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | \\ ~ ^ ° × ÷ … ‘ “ ” ‚ „ ‹ › ¡ ¿`). Manquent : polonais, tchèque, turc, grec, cyrillique, `© ®`, indices/exposants, flèches.
+- Couverture : les lettres accentuées du Latin-1 (français, espagnol, allemand, portugais, scandinave de base), `œ Œ æ Æ ß ø Ø`, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | \\ ~ ^ ° × ÷ … ‘ “ ” ‚ „ ‹ › ¡ ¿ © ® £ § ±`). Manquent encore dans le Latin-1 : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ` ; hors Latin-1 : polonais, tchèque, turc, grec, cyrillique, flèches.
 - Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`) : 0 échec, 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin inhabituel).
 - **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.
