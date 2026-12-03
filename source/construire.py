@@ -210,8 +210,9 @@ def construire(P, sortie):
         "copyright": COPYRIGHT, "familyName": P["nom"], "styleName": "Regular",
         "uniqueFontIdentifier": f"{VERSION};{P['ps']}", "fullName": P["nom"], "version": f"Version {VERSION}",
         "psName": P["ps"], "licenseDescription": LICENCE, "licenseInfoURL": "https://openfontlicense.org",
-        "description": "Police à empattements dessinée en code (plume large). Licence OFL 1.1.",
+        "description": P["description"],
         "manufacturer": "SP Joaillerie", "designer": "SP Joaillerie",
+        "vendorURL": "https://spjoaillerie.com", "designerURL": "https://github.com/tension-atoi/saemuelle-serif",
     }, mac=False)
     fb.setupOS2(version=4, sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
                 sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400,

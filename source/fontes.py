@@ -21,10 +21,10 @@ def _plume(P):
     return P
 
 
-TITRE = _plume(dict(COMMUN, nom="Sæmuelle Serif Titre", ps="SaemuelleSerifTitre-Regular", fichier="SaemuelleSerifTitre-Regular",
+TITRE = _plume(dict(COMMUN, nom="Sæmuelle Serif Titre", description="Sæmuelle Serif Titre : Garamond plein et contrasté, dessiné en code à la plume large, pour titres et logos. Libre, SIL OFL 1.1.", ps="SaemuelleSerifTitre-Regular", fichier="SaemuelleSerifTitre-Regular",
                     XH=405, w=100, nb=11, t=30, ts=20, se=48, dw=94, dt=40, cu=1.0, tb=24, bk=84, ov=12, sb=34, space=240))
 
-TEXTE = _plume(dict(COMMUN, nom="Sæmuelle Serif Texte", ps="SaemuelleSerifTexte-Regular", fichier="SaemuelleSerifTexte-Regular",
+TEXTE = _plume(dict(COMMUN, nom="Sæmuelle Serif Texte", description="Sæmuelle Serif Texte : Garamond plus léger et ouvert, dessiné en code à la plume large, pour paragraphes et prix. Libre, SIL OFL 1.1.", ps="SaemuelleSerifTexte-Regular", fichier="SaemuelleSerifTexte-Regular",
                     XH=425, w=70, nb=15, t=30, ts=24, se=38, dw=68, dt=36, cu=1.03, tb=30, bk=62, ov=9, sb=46, space=240))
 
 FONTES = [TITRE, TEXTE]

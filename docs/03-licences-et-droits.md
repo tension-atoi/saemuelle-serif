@@ -32,8 +32,10 @@ D'où la clause de **nom réservé**, inscrite dans `OFL.txt` et dans le copyrig
 
 ## Ce qu'il faut régler avant de publier
 
-- [x] Sortir le projet du dépôt de la bijouterie vers un dépôt dédié, avec son historique (`git subtree split`).
+- [x] Sortir le projet du dépôt de la bijouterie vers un dépôt dédié, avec son historique (`git subtree split`) : [tension-atoi/saemuelle-serif](https://github.com/tension-atoi/saemuelle-serif), public.
+- [x] Publier des versions téléchargeables : une *release* GitHub par version (zip : `.ttf`, `.woff2`, `OFL.txt`, `README.md`).
+- [x] Adresses dans les fichiers : table `name` n° 11 (site du fabricant, spjoaillerie.com) et n° 12 (page du dessin : ce dépôt).
 - [x] Titulaire du droit d'auteur : **SP Joaillerie** (`OFL.txt`, `COPYRIGHT` dans `source/construire.py`, table `name` n° 0, 8 et 9). Le nom commercial peut être remplacé par la raison sociale exacte : modifier ces deux endroits et reconstruire.
 - [ ] Vérifier que « Sæmuelle » / « Saemuelle » ne heurte pas une marque déjà déposée, au minimum dans la classe 9 (logiciels, polices) : base de données des marques de l'**OPIC** (Canada), **eSearch plus** de l'EUIPO, **Trademark Search** de l'USPTO. Ce n'est pas un avis juridique.
 - [x] **Noms réservés déclarés** : « Sæmuelle » et « Saemuelle » (les deux graphies, pour éviter un contournement par l'orthographe ASCII).
-- [ ] Conserver `etude/Italiana-OFL.txt` à côté d'`Italiana-Regular.ttf` (obligation OFL de redistribuer la licence).
+- [x] Conserver `etude/Italiana-OFL.txt` à côté d'`Italiana-Regular.ttf` (obligation OFL de redistribuer la licence).

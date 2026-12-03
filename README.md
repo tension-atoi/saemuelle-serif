@@ -5,6 +5,10 @@ Deux polices à empattements dans l'esprit **Garamond**, **dessinées en code** 
 - **Sæmuelle Serif Titre** : Garamond plein et contrasté, pour les titres et les logos.
 - **Sæmuelle Serif Texte** : Garamond plus léger et plus ouvert, pour les paragraphes et les prix.
 
+**Version actuelle : 2.007.** [Télécharger la dernière version](https://github.com/tension-atoi/saemuelle-serif/releases/latest) (zip : `.ttf` pour le bureau, `.woff2` pour le web, licence) · [Nouveautés de chaque version](CHANGELOG.md)
+
+> À l'image de l'artisane qui l'a inspirée, cette police garde encore quelques caractères bruts. Le temps et les souvenirs sauront la polir.
+
 ![Affiche : la famille Sæmuelle Serif en une image](docs/affiche.png)
 
 ![les deux polices en situation](docs/duo.png)
@@ -13,9 +17,18 @@ Deux polices à empattements dans l'esprit **Garamond**, **dessinées en code** 
 |---|---|
 | ![Titre](docs/specimen-titre.png) | ![Texte](docs/specimen-texte.png) |
 
+<details>
+<summary>Planches complètes : tous les caractères</summary>
+
+![Planche complète, Titre](docs/planche-titre.png)
+
+![Planche complète, Texte](docs/planche-texte.png)
+
+</details>
+
 ## Utiliser
 
-- Bureau : installer les `.ttf` de [`fonts/`](fonts/) (double-clic → « Installer »).
+- Bureau : télécharger le zip de la [dernière version](https://github.com/tension-atoi/saemuelle-serif/releases/latest) (ou les `.ttf` de [`fonts/`](fonts/)), puis double-clic → « Installer ».
 - Web :
 
 ```css
@@ -25,9 +38,9 @@ h1, h2 { font-family: "Sæmuelle Serif Titre", serif; }
 body   { font-family: "Sæmuelle Serif Texte", serif; }
 ```
 
-Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Classées serif dans le fichier (`OS/2` : « Oldstyle Serifs / Garalde », PANOSE empattements « Cove »). Contrôles passés : OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
+Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Classées serif dans le fichier (`OS/2` : « Oldstyle Serifs / Garalde », PANOSE empattements « Cove »). Contrôles passés à chaque version : les 18 contrôles de `outils/verifier.py`, OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
 
-Couverture : lettres accentuées du Latin-1 (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, chiffres, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | ~ ^ ° × ÷ … « » ‘ “ ” ¡ ¿ & $ € £ © ® § ±`).
+Couverture : lettres accentuées du Latin-1 (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, chiffres, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | ~ ^ ° × ÷ … « » ‘ “ ” ¡ ¿ & $ € £ © ® § ±`), 194 glyphes par police. Pas encore : `¢ ¥ ¶ µ ª º ¹ ² ³ ¼ ½ ¾ Ð ð Þ þ`, les langues d'Europe centrale, le grec et le cyrillique.
 
 ## Reconstruire
 
@@ -37,6 +50,7 @@ python3 source/construire.py                      # → fonts/ (les deux polices
 python3 outils/verifier.py fonts/SaemuelleSerifTitre-Regular.ttf
 python3 outils/duo.py fonts docs/duo.png          # spécimen en situation
 python3 outils/affiche.py fonts docs/affiche.png  # affiche : toute la famille en une image
+python3 outils/planche.py fonts/SaemuelleSerifTitre-Regular.ttf docs/planche-titre.png "Titre"  # tous les caractères
 ```
 
 Contrôles externes (facultatifs) : `pip install opentype-sanitizer fontbakery`, puis `python3 -m ots fonts/SaemuelleSerifTitre-Regular.ttf` et `fontbakery check-universal` sur chaque `.ttf` séparément (ensemble, Font Bakery les prend pour une seule famille et signale deux noms différents).
@@ -58,16 +72,17 @@ Pour modifier le dessin : les **paramètres** (épaisseurs, contraste, empatteme
 | `source/crenage.py` | crénage optique mesuré sur les contours |
 | `source/construire.py` | dessin → contours → fichiers TTF/WOFF2 |
 | `fonts/` | polices compilées |
-| `outils/` | inspection, vérification, spécimens |
+| `outils/` | inspection, vérification, spécimens, affiche, planches |
 | `etude/` | Italiana (OFL) : police libre disséquée, avec sa licence |
 | `essais/v1-facettes/` | premier essai (monoligne facettée), gardé pour l'historique ; la version Didot reste dans l'historique git |
-| `docs/` | **la trace écrite** |
+| `docs/` | **la trace écrite**, et les images du README |
+| `CHANGELOG.md` | les nouveautés de chaque version |
 
 ## La trace écrite
 
 1. [Anatomie d'une police](docs/01-anatomie-d-une-police.md) : ce qu'est un `.ttf`, table par table, mesuré sur Italiana
 2. [Fabrication](docs/02-fabrication.md) : la plume simulée, les deux polices, le journal des corrections, les limites
-3. [Licences et droits](docs/03-licences-et-droits.md) : pourquoi OFL, et la liste à régler avant publication
+3. [Licences et droits](docs/03-licences-et-droits.md) : pourquoi OFL, les noms réservés, et ce qui reste à faire (vérification de marque)
 
 ## Licence
 

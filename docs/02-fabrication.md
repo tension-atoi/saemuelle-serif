@@ -150,9 +150,8 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 
 - **Crénage optique, pas manuel** : aucune paire n'a été corrigée à la main ; des cas particuliers (`Th`, `Ty` en italique, chiffres proportionnels) mériteraient un coup d'œil humain.
 - **Chiffres tous de même chasse ?** Non : ils sont proportionnels, pas tabulaires (un `1` est plus étroit). Une fonction `tnum` est une suite possible.
-- **Ligatures limitées à f** : `fi fl ff ffi ffl`. Pas de `ct`, `st` ni de `Th`.
-- **Contours polygonaux** : les courbes sont faites de petits segments (tous les 6°), invisibles à l'usage mais pas « purs ». Une étape suivante serait d'en tirer de vraies courbes quadratiques.
-- **Pas de hinting**, un seul style chacune (pas d'italique ni de gras).
+- **Ligatures limitées à f** : `fi fl ff ffi ffl` (`fi` et `fl` dessinées d'un tenant, `ff ffi ffl` assemblées). Pas de `ct`, `st` ni de `Th`.
+- **Un seul style** chacune : pas d'italique ni de gras.
 - Couverture : les lettres accentuées du Latin-1 (français, espagnol, allemand, portugais, scandinave de base), `œ Œ æ Æ ß ø Ø`, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | \\ ~ ^ ° × ÷ … ‘ “ ” ‚ „ ‹ › ¡ ¿ © ® £ § ±`). Manquent encore dans le Latin-1 : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ` ; hors Latin-1 : polonais, tchèque, turc, grec, cyrillique, flèches.
-- Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`) : 0 échec, 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin inhabituel).
+- Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`, police par police) : 0 échec ; au plus 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin fait de traits de plume fusionnés).
 - **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.
