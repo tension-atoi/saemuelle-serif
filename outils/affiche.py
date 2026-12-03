@@ -116,6 +116,10 @@ for taille, interl in ((28, 43), (21, 32), (16, 24)):
                    "comme les pièces nées de ses mains.",
                    TEXTE, taille, COL, interl)
     y += 40
+y += 30
+dr.line([(c3 * K, y * K), ((c3 + 60) * K, y * K)], fill=OR, width=K)
+paragraphe(c3, y + 70, "À l'image de l'artisane qui l'a inspirée, cette police garde encore quelques caractères bruts. "
+           "Le temps et les souvenirs sauront la polir.", TITRE, 34, COL, 50, GRIS)
 
 # pied
 dr.line([(MG * K, 1890 * K), (X1 * K, 1890 * K)], fill=ENCRE, width=K)
