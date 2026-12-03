@@ -17,7 +17,7 @@ Disséquer Italiana est donc légitime. Cela apprend le format, pas à contourne
 - Le **logiciel de police** (les contours + tables) est protégé par le droit d'auteur du dessinateur. Les contours *copiés* d'une police sous licence restrictive (même retracés ou « presque identiques ») sont un risque réel.
 - Le **nom** de la police peut être une marque.
 - Ce projet : les contours de Sæmuelle Serif sont **entièrement générés par le code de ce dépôt**. Aucun point n'est tiré d'Italiana ni d'une police commerciale. Italiana n'est dans `etude/` que comme objet d'étude, avec sa licence d'origine.
-- **S'inspirer n'est pas copier.** Sæmuelle Serif Titre/Texte vont *dans la direction* du Grimoire de la bijouterie (Cormorant Garamond, EB Garamond, elles-mêmes sous OFL) : contraste, empattements fins, élégance. Un style, un genre (« Didot », « Garamond ») n'appartient à personne. Ce qui est protégé, ce sont des contours précis, et aucun n'a été repris.
+- **S'inspirer n'est pas copier.** Sæmuelle Serif Titre/Texte vont *dans la direction* du Grimoire de la bijouterie (Cormorant Garamond, EB Garamond, elles-mêmes sous OFL) et du genre Garamond en général : axe oblique, congés, becs, gouttes. Le Garamond est un style du XVIᵉ siècle ; aucun contour d'une numérisation existante n'a été utilisé. Un style, un genre (« Didot », « Garamond ») n'appartient à personne. Ce qui est protégé, ce sont des contours précis, et aucun n'a été repris.
 
 ## Le nom réservé (Reserved Font Name)
 

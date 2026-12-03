@@ -1,8 +1,11 @@
 """Moteur de dessin « plume large » : on balaie une plume (ellipse) le long d'une ligne centrale.
 
-Une plume plate large de w et haute de t donne naturellement le contraste d'une écriture :
-verticales épaisses (w), horizontales fines (t), diagonales entre les deux. C'est le principe
-des polices « à contraste » (Garamond, Didot, Cormorant...) mais ici calculé par du code.
+Une plume plate donne naturellement le contraste d'une écriture : épaisse quand on la tire
+perpendiculairement à son tranchant, fine quand on la tire dans son sens.
+
+Tenue À PLAT (angle 0), elle donne un axe vertical : c'est le contraste des Didot.
+Tenue EN BIAIS (≈ 20-30°), elle donne un axe oblique : les fins d'un « o » passent en haut à gauche
+et en bas à droite. C'est la signature des Garalde : Garamond, Bembo, Sabon… et c'est ce qu'on fait ici.
 
 Toutes les formes produites sont des polygones fermés orientés dans le sens horaire (règle TrueType).
 Elles se chevauchent ; la fusion est faite ensuite par skia-pathops (voir construire.py).
@@ -68,12 +71,26 @@ def coupe_y(poly, ymin, ymax):
     return poly
 
 
+def demi_etendue(P):
+    """Demi-largeur et demi-hauteur de la plume inclinée (pour caler les ellipses sur leur bord extérieur)."""
+    a, b, t = P["na"], P["nb"], math.radians(P["ang"])
+    return (math.sqrt((a * math.cos(t)) ** 2 + (b * math.sin(t)) ** 2),
+            math.sqrt((a * math.sin(t)) ** 2 + (b * math.cos(t)) ** 2))
+
+
+def plume_pour(w, nb, ang):
+    """Demi-longueur de plume telle qu'un trait vertical fasse exactement w d'épaisseur."""
+    t = math.radians(ang)
+    return math.sqrt(((w / 2) ** 2 - (nb * math.sin(t)) ** 2) / math.cos(t) ** 2)
+
+
 class Dessin:
     """Un glyphe en cours de dessin : une pile de polygones qui se chevauchent."""
 
     def __init__(self, P):
         self.P = P
         self.polys = []
+        self.ex, self.ey = demi_etendue(P)
         self.ox = 0   # décalage horizontal appliqué à tout ce qu'on dessine (pour coller deux dessins : œ)
 
     def _ajoute(self, pts):
@@ -86,11 +103,18 @@ class Dessin:
     def poly(self, pts):
         self._ajoute(pts)
 
-    def trait(self, pts, a=None, b=None, n=16):
-        """Balaie la plume (demi-axes a, b ; par défaut w/2 et t/2) le long de la polyligne pts."""
-        a = self.P["w"] / 2 if a is None else a
-        b = self.P["t"] / 2 if b is None else b
-        plume = [(a * math.cos(2 * math.pi * k / n), b * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    def trait(self, pts, a=None, b=None, n=20):
+        """Balaie la plume le long de la polyligne pts. Sans a/b : la plume de la police, inclinée de P['ang'].
+        Avec a/b : une plume ronde ou ovale, droite (points, gouttes, chevrons)."""
+        if a is None:
+            a, b, ang = self.P["na"], self.P["nb"], math.radians(self.P["ang"])
+        else:
+            ang = 0.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        plume = []
+        for k in range(n):
+            x, y = a * math.cos(2 * math.pi * k / n), b * math.sin(2 * math.pi * k / n)
+            plume.append((x * ca - y * sa, x * sa + y * ca))
         if len(pts) == 1:
             self._ajoute([(pts[0][0] + x, pts[0][1] + y) for x, y in plume])
             return
@@ -117,8 +141,7 @@ class Dessin:
 
     def anneau(self, x0, y0, x1, y1):
         """Ellipse fermée dont l'extérieur remplit exactement la boîte (x0,y0)-(x1,y1)."""
-        P = self.P
-        rx, ry = (x1 - x0 - P["w"]) / 2, (y1 - y0 - P["t"]) / 2
+        rx, ry = (x1 - x0) / 2 - self.ex, (y1 - y0) / 2 - self.ey
         self.trait(arc((x0 + x1) / 2, (y0 + y1) / 2, rx, ry, 0, 360))
 
     def tourne180(self, largeur, hauteur):

@@ -3,10 +3,11 @@
 | | **Sæmuelle Serif Titre** | **Sæmuelle Serif Texte** |
 |---|---|---|
 | Usage | titres, logo, affiches | paragraphes, prix, interface |
-| Esprit | Didot : contraste extrême, empattements filiformes | plus légère, plus ouverte, lisible en petit |
-| Plein / délié (`w` / `t`) | 118 / 22 → **contraste ≈ 5** | 66 / 38 → **contraste ≈ 1,7** |
-| Hauteur des minuscules | 455 | 500 (plus grande = plus lisible en petit) |
-| Fichier | `SaemuelleSerifTitre-Regular.ttf` (21,7 Ko) · `.woff2` (8,5 Ko) | `SaemuelleSerifTexte-Regular.ttf` (23,2 Ko) · `.woff2` (9,3 Ko) |
+| Esprit | Garamond (Garalde) plein, pour les grands corps | Garamond plus léger et plus ouvert, lisible en petit |
+| Plein (`w`) · délié le plus fin (`2×nb`) | 100 · 22 | 70 · 30 |
+| Axe (inclinaison de la plume `ang`) | 22° | 22° |
+| Capitales / minuscules / ascendantes | 650 / 405 / 720 | 650 / 425 / 720 |
+| Fichier | `SaemuelleSerifTitre-Regular.ttf` (25,5 Ko) · `.woff2` (10,2 Ko) | `SaemuelleSerifTexte-Regular.ttf` (26,2 Ko) · `.woff2` (10,6 Ko) |
 
 Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui associe Cormorant Garamond (titres fins) et EB Garamond (texte). **Aucun contour n'est tiré de ces polices** : elles n'ont servi que de direction d'ambiance.
 
@@ -17,14 +18,15 @@ Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui 
 Un calligraphe qui écrit avec une plume plate obtient des pleins et des déliés **sans y penser** : la plume est large dans un sens et fine dans l'autre. On fait la même chose en code :
 
 ```
-plume = ellipse de largeur w et de hauteur t
-trait  = la plume balayée le long d'une ligne centrale (enveloppe convexe de la plume à chaque pas)
+plume = ellipse (demi-axes na × nb), INCLINÉE de ang = 22°
+trait = la plume balayée le long d'une ligne centrale (enveloppe convexe de la plume à chaque pas)
 ```
 
-- Un trait **vertical** fait `w` d'épaisseur, un trait **horizontal** fait `t`, une courbe passe en douceur de l'un à l'autre.
-- Un `O` est donc simplement une ellipse parcourue par la plume, et son contraste est automatique.
-- Les **empattements** sont de fines barres horizontales (épaisseur `ts`) qui débordent du trait de `se`.
-- Les **diagonales** (A, V, W, K, X…) sont des traits d'épaisseur fixe, l'une pleine, l'autre déliée, comme dans les Didot. Elles sont prolongées puis **coupées net** à la ligne de base.
+- Tenue à plat (0°), la plume donne un axe vertical : c'est le Didot (version précédente de ce projet).
+- Tenue **en biais**, elle donne l'**axe oblique** des Garalde : les déliés d'un `o` passent en haut à gauche et en bas à droite. C'est le premier trait qui fait « Garamond ».
+- `plume_pour(w, nb, ang)` calcule la longueur de plume pour qu'un fût vertical fasse exactement `w`.
+- Le reste de la signature Garamond, recette par recette : **empattements à congés** (adoucis vers le fût), **têtes en biseau** des minuscules (`b d h i k l m n p r u`), **becs** triangulaires (C, E, F, G, L, S, T, Z), **gouttes** au bout des `a c f r y`, `a` à deux étages, `g` à deux panses, `e` à petit œil haut, **petite hauteur des minuscules** et ascendantes qui **dépassent** les capitales.
+- Les **diagonales** (A, V, W, K, X…) sont des traits d'épaisseur fixe, l'une pleine, l'autre déliée, prolongées puis **coupées net** à la ligne de base.
 
 Changer quelques nombres dans `source/fontes.py` change toute la police. C'est ainsi que Titre et Texte sortent de la **même recette** (`source/glyphes.py`).
 
@@ -43,9 +45,9 @@ fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regula
 
 ## Ce que l'œil a corrigé (journal de mise au point)
 
-Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive.
+Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond.)
 
-1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait. Avec un plein de 118, un empattement de 68 ne débordait que de 9 unités. Il est maintenant mesuré depuis le *bord* (`se`).
+1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait : avec un plein épais, l'empattement ne débordait presque pas. Il est maintenant mesuré depuis le *bord* (`se`).
 2. **Trous après `t` et `f`.** Les largeurs étaient fixées à la main. Elles sont maintenant **calculées sur le dessin réel** (boîte englobante + marges).
 3. **Le `4` empiétait sur le `3`** : sa diagonale était prolongée au-delà du bord gauche.
 4. **Le `y`** : le plein s'arrêtait à côté du délié. On calcule désormais le point exact où le délié croise la ligne de base, et le plein y aboutit.
@@ -53,6 +55,15 @@ Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C
 6. **`&` et `·` manquants**, repérés seulement dans le spécimen « en situation ». D'où l'intérêt de tester un vrai texte, pas seulement l'alphabet.
 
 7. **Le nom exigeait un glyphe.** « Sæmuelle » s'écrit avec un **æ** que la police n'avait pas : une police doit d'abord savoir écrire son propre nom. Le `æ` garde la panse et le fût du `a`, et le `e` vient se poser **sur ce fût partagé**. Le `Æ` fait monter la jambe fine du `A` jusqu'au fût du `E`.
+
+### Passage au Garamond
+
+La première version serif était un Didot. Jugée pas assez belle, elle a été redessinée vers Garamond. Ce que ce changement a appris :
+
+8. **Incliner la plume ne suffit pas.** Avec l'axe oblique, les bouts de plume (des ellipses penchées) dépassent en petites encoches là où un arc rejoint un fût. Les arcs (n, m, h, u, U, J, f) **débordent maintenant de 10-12° dans le fût**, ce qui cache la jonction.
+9. **Pas de congés sous les diagonales.** Un congé est fait pour un fût vertical ; sous un `V` ou un `A`, il flottait à côté du trait. Les 14 empattements diagonaux sont posés sans congé.
+10. **Le `U`**, plein à gauche, délié à droite : balayer une plume épaisse jusque dans un fût fin laissait toujours un ergot. La panse est désormais dessinée comme un **croissant exact** : bord extérieur elliptique, épaisseur fonction de l'angle (pleine en bas à gauche, déliée en remontant). La plume simulée n'est pas obligatoire partout : quand elle ne suffit pas, on dessine la forme.
+11. **Barre du `e`** et **becs du `S`** : la barre dépassait de la panse, les petits rectangles terminaux du `S` flottaient. Barre raccourcie, rectangles supprimés : l'arc seul, bien orienté, suffit.
 
 ## Le nom : Sæmuelle Serif
 

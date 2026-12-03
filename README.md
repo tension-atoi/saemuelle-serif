@@ -1,9 +1,9 @@
 # Sæmuelle Serif
 
-Deux polices à empattements, **dessinées en code** avec une plume large simulée. Licence **SIL OFL 1.1** (libre : utilisation, modification, redistribution).
+Deux polices à empattements dans l'esprit **Garamond**, **dessinées en code** avec une plume large simulée, tenue en biais. Licence **SIL OFL 1.1** (libre : utilisation, modification, redistribution).
 
-- **Sæmuelle Serif Titre** : contraste extrême, esprit Didot, pour les titres et les logos.
-- **Sæmuelle Serif Texte** : plus légère et plus ouverte, pour les paragraphes et les prix.
+- **Sæmuelle Serif Titre** : Garamond plein et contrasté, pour les titres et les logos.
+- **Sæmuelle Serif Texte** : Garamond plus léger et plus ouvert, pour les paragraphes et les prix.
 
 ![les deux polices en situation](docs/duo.png)
 
@@ -51,7 +51,7 @@ Pour modifier le dessin : les **paramètres** (épaisseurs, contraste, empatteme
 | `fonts/` | polices compilées |
 | `outils/` | inspection, vérification, spécimens |
 | `etude/` | Italiana (OFL) : police libre disséquée, avec sa licence |
-| `essais/v1-facettes/` | premier essai (monoligne facettée), gardé pour l'historique |
+| `essais/v1-facettes/` | premier essai (monoligne facettée), gardé pour l'historique ; la version Didot reste dans l'historique git |
 | `docs/` | **la trace écrite** |
 
 ## La trace écrite

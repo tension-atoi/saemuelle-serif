@@ -1,19 +1,30 @@
-"""Les deux polices = la même recette (glyphes.py) avec deux jeux de paramètres.
+"""Les deux polices = la même recette (glyphes.py) avec deux jeux de paramètres. Direction : Garamond (Garalde).
 
-  w   épaisseur des pleins (verticales)          t   épaisseur des déliés (horizontales)
-  se  débord d'un empattement au-delà du trait            ts  épaisseur d'un empattement
-  dw  diagonale épaisse   dt  diagonale fine     cu  facteur de chasse (largeur des lettres)
-  tb  largeur d'un bec    bk  hauteur d'un bec   ov  dépassement des formes rondes
-  sb  marge latérale      XH  hauteur des minuscules
+  H   hauteur des capitales      XH  hauteur des minuscules (petite chez Garamond)
+  ASC ascendantes (dépassent les capitales, comme chez Garamond)          DS  descendantes
+  w   épaisseur des fûts         nb  demi-épaisseur la plus fine de la plume
+  ang inclinaison de la plume : l'AXE OBLIQUE (0 = Didot, ≈ 20-25 = Garamond)
+  t   épaisseur des barres (E, H, A…)    ts  épaisseur des empattements
+  se  débord d'un empattement au-delà du fût (adouci par un congé)
+  dw / dt  diagonales pleine / déliée    cu  facteur de chasse    ov  dépassement des formes rondes
+  tb / bk  largeur / hauteur des becs     sb  marge latérale
+
 Le nom technique (ps, fichier) reste en ASCII : « ae » ; le nom affiché garde le « æ ».
-Le rapport w/t est le CONTRASTE : ~5 pour le Titre (effet Didot), ~1,7 pour le Texte (lisible en petit).
 """
-COMMUN = dict(H=700, ASC=745, DS=215)
+from moteur import plume_pour
 
-TITRE = dict(COMMUN, nom="Sæmuelle Serif Titre", ps="SaemuelleSerifTitre-Regular", fichier="SaemuelleSerifTitre-Regular",
-             XH=455, w=118, t=22, se=58, ts=20, dw=110, dt=24, cu=1.06, tb=24, bk=86, ov=11, sb=36, space=250)
+COMMUN = dict(H=650, ASC=720, DS=230, ang=22)
 
-TEXTE = dict(COMMUN, nom="Sæmuelle Serif Texte", ps="SaemuelleSerifTexte-Regular", fichier="SaemuelleSerifTexte-Regular",
-             XH=500, w=66, t=38, se=40, ts=34, dw=62, dt=36, cu=1.02, tb=36, bk=62, ov=8, sb=52, space=250)
+
+def _plume(P):
+    P["na"] = plume_pour(P["w"], P["nb"], P["ang"])
+    return P
+
+
+TITRE = _plume(dict(COMMUN, nom="Sæmuelle Serif Titre", ps="SaemuelleSerifTitre-Regular", fichier="SaemuelleSerifTitre-Regular",
+                    XH=405, w=100, nb=11, t=30, ts=20, se=48, dw=94, dt=40, cu=1.0, tb=24, bk=84, ov=12, sb=34, space=240))
+
+TEXTE = _plume(dict(COMMUN, nom="Sæmuelle Serif Texte", ps="SaemuelleSerifTexte-Regular", fichier="SaemuelleSerifTexte-Regular",
+                    XH=425, w=70, nb=15, t=30, ts=24, se=38, dw=68, dt=36, cu=1.03, tb=30, bk=62, ov=9, sb=46, space=240))
 
 FONTES = [TITRE, TEXTE]

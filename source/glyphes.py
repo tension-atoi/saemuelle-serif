@@ -1,66 +1,125 @@
-"""Recettes des glyphes. Une même recette sert aux deux polices (Titre et Texte) : seuls les paramètres changent
-(voir fontes.py). Repère : base = 0, capitales = H, minuscules = XH, ascendantes = ASC, descendantes = -DS.
-x part de 0 à l'extrémité gauche du dessin ; la marge latérale est ajoutée à la fin."""
+"""Recettes des glyphes, direction Garamond. Une même recette sert aux deux polices (Titre et Texte) :
+seuls les paramètres changent (voir fontes.py).
+
+Repère : base = 0, capitales = H, minuscules = XH, ascendantes = ASC, descendantes = -DS.
+x part de 0 à l'extrémité gauche du dessin ; la marge latérale est ajoutée à la construction.
+
+Ce qui fait « Garamond » ici :
+  - la plume inclinée (axe oblique) : moteur.py ;
+  - empattements à CONGÉ (courbe qui les relie au fût) : conge(), pied(), tete() ;
+  - têtes de minuscules en BISEAU : tige() ;
+  - GOUTTES au bout des courbes (c, r, f, a, y) : goutte() ;
+  - BECS triangulaires sur E, F, L, T, Z : bec_bas(), bec_haut() ;
+  - a à deux étages, g à deux boucles, e à petit œil haut placé ;
+  - petite hauteur d'x, ascendantes plus hautes que les capitales.
+"""
 import math
 from moteur import Dessin, arc, pol
 
 
 def fabriquer(P):
     H, XH, ASC, DS = P["H"], P["XH"], P["ASC"], P["DS"]
-    w, t, ts = P["w"], P["t"], P["ts"]
-    sl = w / 2 + P["se"]          # demi-longueur d'un empattement, mesurée depuis le centre du trait
+    w, t, ts, se = P["w"], P["t"], P["ts"], P["se"]
     cu, dw, dt, ov, tb, bk = P["cu"], P["dw"], P["dt"], P["ov"], P["tb"], P["bk"]
-    G = {}          # nom → (polygones, largeur du dessin, facteur de marge)
-
-    def nouveau():
-        return Dessin(P)
+    sl = w / 2 + se                     # demi-longueur d'un empattement, depuis le centre du fût
+    D0 = Dessin(P)
+    ex, ey = D0.ex, D0.ey               # demi-étendues de la plume inclinée
+    G = {}
 
     def def_(nom, facteur_marge=1.0):
         def deco(f):
             def faire():
-                D = nouveau()
+                D = Dessin(P)
                 W = f(D)
                 return D.polys, W, facteur_marge, getattr(D, "chasse", None)
             G[nom] = faire
             return f
         return deco
 
-    # ---- briques ---------------------------------------------------------------------------------------------
-    def pied(D, xs, l=None, r=None):
-        D.rect(xs - (sl if l is None else l), 0, xs + (sl if r is None else r), ts)
+    # ---- briques --------------------------------------------------------------------------------------------
+    BL, BH = se * 0.85, se * 0.80      # taille des congés
 
-    def tete(D, xs, y, l=None, r=None):
-        D.rect(xs - (sl if l is None else l), y - ts, xs + (sl if r is None else r), y)
+    def conge(D, cx, cy, dx, dy, L=None, Hb=None, n=8):
+        """Congé : remplit l'angle (cx, cy) entre un fût et un empattement par une courbe concave."""
+        L = BL if L is None else L
+        Hb = BH if Hb is None else Hb
+        pts = [(cx, cy)]
+        for k in range(n + 1):
+            f = math.radians(90 * k / n)
+            pts.append((cx + dx * L * (1 - math.sin(f)), cy + dy * Hb * (1 - math.cos(f))))
+        D.poly(pts)
+
+    def pied(D, xs, l=None, r=None, ep=None, conges=True):
+        ep = w if ep is None else ep
+        l = sl if l is None else l
+        r = sl if r is None else r
+        D.rect(xs - l, 0, xs + r, ts)
+        if not conges:                                   # sous une diagonale, pas de congé : il flotterait
+            return
+        if l > ep / 2 + 4:
+            conge(D, xs - ep / 2, ts, -1, 1, min(BL, l - ep / 2))
+        if r > ep / 2 + 4:
+            conge(D, xs + ep / 2, ts, 1, 1, min(BL, r - ep / 2))
+
+    def tete(D, xs, y, l=None, r=None, ep=None, conges=True):
+        ep = w if ep is None else ep
+        l = sl if l is None else l
+        r = sl if r is None else r
+        D.rect(xs - l, y - ts, xs + r, y)
+        if not conges:
+            return
+        if l > ep / 2 + 4:
+            conge(D, xs - ep / 2, y - ts, -1, -1, min(BL, l - ep / 2))
+        if r > ep / 2 + 4:
+            conge(D, xs + ep / 2, y - ts, 1, -1, min(BL, r - ep / 2))
 
     def montant(D, xs, y0, y1, ep=None):
         ep = w if ep is None else ep
         D.rect(xs - ep / 2, y0, xs + ep / 2, y1)
 
-    def bec_bas(D, x, y_haut):        # petite verticale fine qui pend d'un bras (bec)
-        D.rect(x, y_haut - bk, x + tb, y_haut)
+    def tige(D, xs, y0, ytop, ep=None):
+        """Fût de minuscule coiffé d'une tête en biseau (le haut monte vers la droite)."""
+        ep = w if ep is None else ep
+        L = se * 1.25
+        pente = 0.32
+        y_gauche = ytop - pente * (L + ep)                 # haut du biseau à sa pointe gauche
+        montant(D, xs, y0, y_gauche + pente * L, ep)
+        epb = ts * 2.2
+        D.poly([(xs - ep / 2 - L, y_gauche), (xs + ep / 2, ytop), (xs + ep / 2, ytop - epb - pente * ep),
+                (xs - ep / 2, y_gauche + pente * L - epb * 1.25)])
 
-    def bec_haut(D, x, y_bas):
-        D.rect(x, y_bas, x + tb, y_bas + bk)
+    def bec_bas(D, x_fin, y_haut, gauche=False):
+        """Bec triangulaire qui pend au bout d'un bras (E, F, T, Z)."""
+        s = -1 if gauche else 1
+        D.poly([(x_fin - s * tb * 2.4, y_haut - t), (x_fin, y_haut), (x_fin - s * tb * 0.15, y_haut - bk)])
+
+    def bec_haut(D, x_fin, y_bas=0):
+        D.poly([(x_fin - tb * 2.4, y_bas + t), (x_fin, y_bas), (x_fin - tb * 0.15, y_bas + bk)])
+
+    def goutte(D, x, y, r):
+        """Terminaison en goutte : un ovale un peu plus haut que large."""
+        D.trait([(x, y)], a=r * 0.92, b=r * 1.08)
 
     def panse(D, xs, ytop, ybot, xr):
-        """Panse de D, P, R, B : filet horizontal depuis le montant, demi-ellipse, retour. xr = bord extérieur droit."""
-        yt, yb = ytop - t / 2, ybot + t / 2
+        """Panse de B, D, P, R : départ du fût, demi-ellipse, retour au fût. xr = bord extérieur droit."""
+        yt, yb = ytop - ey, ybot + ey
         ry, cy = (yt - yb) / 2, (yt + yb) / 2
-        xa = xs + (xr - xs) * 0.30
-        rx = (xr - w / 2) - xa
+        xa = xs + (xr - xs) * 0.32
+        rx = (xr - ex) - xa
         D.trait([(xs, yt), (xa, yt)] + arc(xa, cy, rx, ry, 90, -90) + [(xs, yb)])
 
-    def spine(D, x0, y0, x1, y1, ratio=0.25):
-        """Ligne médiane d'un S : deux arcs reliés par une diagonale (symétrie de rotation de 180°)."""
-        rx = (x1 - x0 - w) / 2
+    def spine(D, x0, y0, x1, y1, ratio=0.25, a0=40):
+        """Ligne médiane d'un S : deux arcs reliés par une diagonale (symétrie de rotation)."""
+        rx = (x1 - x0) / 2 - ex
         ry = (y1 - y0) * ratio
         cx = (x0 + x1) / 2
-        cyT = y1 - t / 2 - ry
-        T = arc(cx, cyT, rx, ry, 38, 218)
+        cyT = y1 - ey - ry
+        T = arc(cx, cyT, rx, ry, a0, 216)
         R = [(x0 + x1 - p[0], y0 + y1 - p[1]) for p in T]
         D.trait(T + R[::-1])
+        return T[0], R[0]
 
-    # ---- CAPITALES -------------------------------------------------------------------------------------------
+    # ---- CAPITALES ------------------------------------------------------------------------------------------
     @def_("I")
     def _(D):
         xs = sl; montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H)
@@ -68,569 +127,631 @@ def fabriquer(P):
 
     @def_("H")
     def _(D):
-        W = 580 * cu; xl, xr = sl, W - sl
+        W = 690 * cu; xl, xr = sl, W - sl
         for x in (xl, xr):
             montant(D, x, 0, H); pied(D, x); tete(D, x, H)
-        D.rect(xl, H * 0.52 - t / 2, xr, H * 0.52 + t / 2)
+        D.rect(xl, H * 0.51 - t / 2, xr, H * 0.51 + t / 2)
         return W
 
     @def_("E")
     def _(D):
-        W = 500 * cu; xs = sl
-        montant(D, xs, 0, H)
-        D.rect(xs - sl, 0, xs, ts); D.rect(xs - sl, H - ts, xs, H)
-        D.rect(xs, 0, W, t); bec_haut(D, W - tb, 0)
-        D.rect(xs, H - t, W, H); bec_bas(D, W - tb, H)
-        ym, xm = H * 0.52, W * 0.80
+        W = 540 * cu; xs = sl
+        montant(D, xs, 0, H); pied(D, xs, r=w / 2); tete(D, xs, H, r=w / 2)
+        D.rect(xs, 0, W, t); bec_haut(D, W)
+        D.rect(xs, H - t, W * 0.95, H); bec_bas(D, W * 0.95, H)
+        ym, xm = H * 0.51, W * 0.80
         D.rect(xs, ym - t / 2, xm, ym + t / 2)
-        D.rect(xm - tb, ym - bk * 0.6, xm, ym + bk * 0.6)
+        D.poly([(xm - tb, ym), (xm, ym + bk * 0.45), (xm, ym - bk * 0.45)])
         return W
-
-    @def_("AE", 0.3)
-    def _(D):
-        """Æ : la jambe fine du A monte jusqu'au fût du E, qui remplace la jambe épaisse."""
-        We = 500 * cu
-        xg = sl + 20                                   # pied de la jambe gauche
-        xE = xg + 0.34 * H * cu                        # fût du E
-        D.ligne((xg, 0), (xE - w * 0.3, H), dt, 0, H)
-        pied(D, xg)
-        yb = H * 0.27
-        D.rect(xg + (xE - w * 0.3 - xg) * yb / H, yb - t / 2, xE, yb + t / 2)
-        montant(D, xE, 0, H)
-        D.rect(xE - sl, 0, xE, ts)
-        fin = xE + We - sl
-        D.rect(xE - w * 0.3 - dt, H - t, fin, H); bec_bas(D, fin - tb, H)
-        D.rect(xE, 0, fin, t); bec_haut(D, fin - tb, 0)
-        ym, xm = H * 0.52, xE + (We * 0.80 - sl)
-        D.rect(xE, ym - t / 2, xm, ym + t / 2)
-        D.rect(xm - tb, ym - bk * 0.6, xm, ym + bk * 0.6)
-        return fin
 
     @def_("F")
     def _(D):
-        W = 470 * cu; xs = sl
-        montant(D, xs, 0, H); pied(D, xs); D.rect(xs - sl, H - ts, xs, H)
-        D.rect(xs, H - t, W, H); bec_bas(D, W - tb, H)
-        ym, xm = H * 0.52, W * 0.76
+        W = 500 * cu; xs = sl
+        montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H, r=w / 2)
+        D.rect(xs, H - t, W, H); bec_bas(D, W, H)
+        ym, xm = H * 0.49, W * 0.78
         D.rect(xs, ym - t / 2, xm, ym + t / 2)
-        D.rect(xm - tb, ym - bk * 0.6, xm, ym + bk * 0.6)
+        D.poly([(xm - tb, ym), (xm, ym + bk * 0.45), (xm, ym - bk * 0.45)])
         return W
 
     @def_("L")
     def _(D):
-        W = 450 * cu; xs = sl
-        montant(D, xs, 0, H); tete(D, xs, H)
-        D.rect(xs - sl, 0, xs, ts)
-        D.rect(xs, 0, W, t); bec_haut(D, W - tb, 0)
+        W = 500 * cu; xs = sl
+        montant(D, xs, 0, H); tete(D, xs, H); pied(D, xs, r=w / 2)
+        D.rect(xs, 0, W, t); bec_haut(D, W)
         return W
 
     @def_("T", 0.3)
     def _(D):
         W = 580 * cu; xc = W / 2
-        D.rect(0, H - t, W, H); bec_bas(D, 0, H); bec_bas(D, W - tb, H)
+        D.rect(0, H - t, W, H); bec_bas(D, 0, H, gauche=True); bec_bas(D, W, H)
         montant(D, xc, 0, H); pied(D, xc)
         return W
 
     @def_("Z", 0.6)
     def _(D):
-        W = 520 * cu
-        D.rect(0, H - t, W, H); bec_bas(D, 0, H)
-        D.rect(0, 0, W, t); bec_haut(D, W - tb, 0)
-        D.ligne((W * 0.82, H), (W * 0.16, 0), dw, 0, H)
+        W = 560 * cu
+        D.rect(0, H - t, W, H); bec_bas(D, 0, H, gauche=True)
+        D.rect(0, 0, W, t); bec_haut(D, W)
+        D.ligne((W * 0.86, H), (W * 0.12, 0), dw, 0, H)
         return W
 
-    @def_("A", 0.2)
+    @def_("A", 0.15)
     def _(D):
-        W = 640 * cu; xa = W / 2; xfl, xfr = sl, W - sl
-        D.ligne((xfl + 20, 0), (xa - 8, H), dt, 0, H)
-        D.ligne((xa + 8, H), (xfr - 20, 0), dw, 0, H)
-        yb = H * 0.27
-        D.rect(xfl + 20 + (xa - 8 - xfl - 20) * yb / H, yb - t / 2, xfr - 20 - (xfr - 20 - xa - 8) * yb / H, yb + t / 2)
-        pied(D, xfl + 20); pied(D, xfr - 20)
+        W = 650 * cu; xa = W / 2 - 6; xfl, xfr = sl - 6, W - sl + 6
+        D.ligne((xfl, 0), (xa, H + 14), dt, 0, H + 14)
+        D.ligne((xa + dw * 0.35, H + 14), (xfr, 0), dw, 0, H + 14)
+        yb = H * 0.30
+        D.rect(xfl + (xa - xfl) * yb / H, yb - t * 0.42, xfr - (xfr - xa - dw * 0.35) * yb / H, yb + t * 0.42)
+        pied(D, xfl, ep=dt * 1.4, conges=False); pied(D, xfr, ep=dw * 1.1, conges=False)
         return W
 
-    @def_("V", 0.2)
+    @def_("V", 0.15)
     def _(D):
-        W = 640 * cu; xa = W / 2
-        D.ligne((sl + 20, H), (xa - 6, 0), dw, 0, H)
-        D.ligne((xa + 6, 0), (W - sl - 20, H), dt, 0, H)
-        tete(D, sl + 20, H); tete(D, W - sl - 20, H)
+        W = 650 * cu; xa = W / 2 + 6
+        D.ligne((sl, H), (xa - dw * 0.35, -14), dw, -14, H)
+        D.ligne((xa, -14), (W - sl, H), dt, -14, H)
+        tete(D, sl, H, ep=dw * 1.1, conges=False); tete(D, W - sl, H, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("W", 0.2)
+    @def_("W", 0.15)
     def _(D):
-        W = 900 * cu; q = W / 4
-        D.ligne((sl + 10, H), (q + 10, 0), dw, 0, H)
-        D.ligne((q + 14, 0), (2 * q, H), dt, 0, H)
-        D.ligne((2 * q, H), (3 * q - 10, 0), dw, 0, H)
-        D.ligne((3 * q - 6, 0), (W - sl - 10, H), dt, 0, H)
-        tete(D, sl + 10, H); tete(D, W - sl - 10, H); tete(D, 2 * q, H, l=sl * 0.6, r=sl * 0.6)
+        W = 940 * cu; q = W / 4
+        D.ligne((sl, H), (q + 4 - dw * 0.3, -12), dw, -12, H)
+        D.ligne((q + 4, -12), (2 * q, H * 0.92), dt, -12, H)
+        D.ligne((2 * q - 10, H), (3 * q - 4 - dw * 0.3, -12), dw, -12, H)
+        D.ligne((3 * q - 4, -12), (W - sl, H), dt, -12, H)
+        tete(D, sl, H, ep=dw * 1.1, conges=False); tete(D, W - sl, H, ep=dt * 1.4, conges=False); tete(D, 2 * q - 10, H, l=sl * 0.8, r=sl * 0.8, ep=dw, conges=False)
         return W
 
     @def_("M", 0.8)
     def _(D):
-        W = 780 * cu; xl, xr = sl, W - sl; xm = W / 2; ep = max(dt, t * 1.5)
-        montant(D, xl, 0, H, ep); pied(D, xl); tete(D, xl, H)
-        montant(D, xr, 0, H, w); pied(D, xr); tete(D, xr, H, l=sl, r=sl)
-        D.ligne((xl, H), (xm, 0), dw, 0, H)
-        D.ligne((xm, 0), (xr, H), dt, 0, H)
-        pied(D, xm, l=sl * 0.5, r=sl * 0.5)
+        W = 820 * cu; xl, xr = sl, W - sl; xm = W / 2; ep = max(dt, t * 1.1)
+        montant(D, xl, 0, H, ep); pied(D, xl, ep=ep); tete(D, xl, H, r=ep / 2 + 4, ep=ep)
+        montant(D, xr, 0, H); pied(D, xr); tete(D, xr, H, l=w / 2)
+        D.ligne((xl, H), (xm, -10), dw, -10, H)
+        D.ligne((xm, -10), (xr, H), dt, -10, H)
         return W
 
     @def_("N", 0.8)
     def _(D):
-        W = 680 * cu; xl, xr = sl, W - sl; ep = max(dt, t * 1.5)
-        montant(D, xl, 0, H, ep); pied(D, xl); tete(D, xl, H)
-        montant(D, xr, 0, H, ep); tete(D, xr, H); pied(D, xr, l=sl * 0.5, r=sl * 0.5)
-        D.ligne((xl, H), (xr, 0), dw, 0, H)
+        W = 700 * cu; xl, xr = sl, W - sl; ep = max(dt, t * 1.1)
+        montant(D, xl, 0, H, ep); pied(D, xl, ep=ep); tete(D, xl, H, r=ep / 2, ep=ep)
+        montant(D, xr, -10, H, ep); tete(D, xr, H, ep=ep)
+        D.ligne((xl, H), (xr, -10), dw, -10, H)
         return W
 
     @def_("K", 0.5)
     def _(D):
-        W = 600 * cu; xs = sl
+        W = 640 * cu; xs = sl
         montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H)
-        ym = H * 0.36
-        D.ligne((xs, ym), (W - sl, H), dt, 0, H, ext0=False)
-        D.ligne((W * 0.40, ym + (H - ym) * 0.42), (W - sl, 0), dw, 0, H, ext0=False)
-        tete(D, W - sl, H); pied(D, W - sl)
+        ym = H * 0.34
+        D.ligne((xs + w / 2 - 4, ym), (W - sl, H), dt, 0, H, ext0=False)
+        D.ligne((W * 0.36, ym + (H - ym) * 0.38), (W - sl * 0.7, 0), dw, 0, H, ext0=False)
+        tete(D, W - sl, H, ep=dt * 1.4, conges=False); pied(D, W - sl * 0.7, ep=dw * 1.1, conges=False)
         return W
 
-    @def_("X", 0.5)
+    @def_("X", 0.4)
     def _(D):
-        W = 620 * cu
-        D.ligne((sl + 6, H), (W - sl - 6, 0), dw, 0, H)
-        D.ligne((W - sl - 6, H), (sl + 6, 0), dt, 0, H)
-        for x in (sl + 6, W - sl - 6):
-            tete(D, x, H); pied(D, x)
+        W = 640 * cu
+        D.ligne((sl, H), (W - sl, 0), dw, 0, H)
+        D.ligne((W - sl, H), (sl, 0), dt, 0, H)
+        tete(D, sl, H, ep=dw * 1.1, conges=False); pied(D, W - sl, ep=dw * 1.1, conges=False)
+        tete(D, W - sl, H, ep=dt * 1.4, conges=False); pied(D, sl, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("Y", 0.2)
+    @def_("Y", 0.15)
     def _(D):
-        W = 620 * cu; xc = W / 2; yj = H * 0.42
-        D.ligne((sl + 6, H), (xc, yj), dw, None, H, ext1=False)
-        D.ligne((W - sl - 6, H), (xc, yj), dt, None, H, ext1=False)
-        montant(D, xc, 0, yj + 20); pied(D, xc)
-        tete(D, sl + 6, H); tete(D, W - sl - 6, H)
+        W = 620 * cu; xc = W / 2; yj = H * 0.44
+        D.ligne((sl, H), (xc, yj), dw, None, H, ext1=False)
+        D.ligne((W - sl, H), (xc + w * 0.2, yj), dt, None, H, ext1=False)
+        montant(D, xc, 0, yj + 24); pied(D, xc)
+        tete(D, sl, H, ep=dw * 1.1, conges=False); tete(D, W - sl, H, ep=dt * 1.4, conges=False)
         return W
 
     @def_("O")
     def _(D):
-        W = 740 * cu
+        W = 700 * cu
         D.anneau(0, -ov, W, H + ov)
         return W
 
     @def_("Q")
     def _(D):
-        W = 740 * cu
+        W = 700 * cu
         D.anneau(0, -ov, W, H + ov)
-        D.ligne((W * 0.56, H * 0.14), (W * 0.92, -90), dt * 1.2, -140, None, ext0=False, ext1=False)
+        D.trait([(W * 0.42, ey), (W * 0.62, -40), (W * 0.86, -110), (W * 1.04, -150)])
         return W
 
     @def_("C")
     def _(D):
-        W = 640 * cu
-        rx, ry = (W - w) / 2, (H + 2 * ov - t) / 2
-        D.trait(arc(W / 2, H / 2, rx, ry, 42, 318))
+        W = 630 * cu
+        rx, ry = W / 2 - ex, (H + 2 * ov) / 2 - ey
+        D.trait(arc(W / 2, H / 2, rx, ry, 48, 318))
+        x, y = pol(W / 2, H / 2, rx, ry, 48)
+        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)      # empattement vertical (bec)
         return W
 
     @def_("G")
     def _(D):
-        W = 700 * cu
-        rx, ry = (W - w) / 2, (H + 2 * ov - t) / 2
-        yb = H * 0.46
-        D.trait(arc(W / 2, H / 2, rx, ry, 42, 360)[:-1] + [(W - w / 2, yb), (W * 0.52, yb)])
+        W = 680 * cu
+        rx, ry = W / 2 - ex, (H + 2 * ov) / 2 - ey
+        D.trait(arc(W / 2, H / 2, rx, ry, 48, 330))
+        x, y = pol(W / 2, H / 2, rx, ry, 48)
+        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)
+        xr = W - ex; ys = H * 0.42
+        montant(D, xr, H * 0.08, ys, w * 0.92)
+        D.rect(xr - sl * 1.1, ys - ts, xr + se * 0.6, ys)
+        conge(D, xr - w * 0.46, ys - ts, -1, -1)
         return W
 
     @def_("D")
     def _(D):
         W = 700 * cu; xs = sl
-        montant(D, xs, 0, H); D.rect(xs - sl, 0, xs, ts); D.rect(xs - sl, H - ts, xs, H)
+        montant(D, xs, 0, H); pied(D, xs, r=w / 2); tete(D, xs, H, r=w / 2)
         panse(D, xs, H, 0, W)
         return W
 
     @def_("B")
     def _(D):
-        W = 620 * cu; xs = sl; ym = H * 0.54
-        montant(D, xs, 0, H); D.rect(xs - sl, 0, xs, ts); D.rect(xs - sl, H - ts, xs, H)
-        panse(D, xs, H, ym - t / 2, W * 0.90)
-        panse(D, xs, ym + t / 2, 0, W)
+        W = 590 * cu; xs = sl; ym = H * 0.53
+        montant(D, xs, 0, H); pied(D, xs, r=w / 2); tete(D, xs, H, r=w / 2)
+        panse(D, xs, H, ym - ey, W * 0.88)
+        panse(D, xs, ym + ey, 0, W)
         return W
 
     @def_("P")
     def _(D):
-        W = 580 * cu; xs = sl
-        montant(D, xs, 0, H); pied(D, xs); D.rect(xs - sl, H - ts, xs, H)
-        panse(D, xs, H, H * 0.38, W)
+        W = 560 * cu; xs = sl
+        montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H, r=w / 2)
+        panse(D, xs, H, H * 0.40, W)
         return W
 
     @def_("R")
     def _(D):
-        W = 620 * cu; xs = sl; yb = H * 0.40
-        montant(D, xs, 0, H); pied(D, xs); D.rect(xs - sl, H - ts, xs, H)
-        panse(D, xs, H, yb, W * 0.93)
-        D.ligne((W * 0.42, yb - 4), (W - sl, 0), dw, 0, None, ext0=False)
-        pied(D, W - sl, l=sl * 0.8, r=sl * 0.8)
+        W = 620 * cu; xs = sl; yb = H * 0.42
+        montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H, r=w / 2)
+        panse(D, xs, H, yb, W * 0.90)
+        D.ligne((W * 0.40, yb), (W - se * 0.9, 0), dw * 0.9, 0, None, ext0=False)
+        D.rect(W - se * 0.9 - dw * 0.2, 0, W, ts)
         return W
 
     @def_("S")
     def _(D):
-        W = 580 * cu
-        spine(D, 0, -ov, W, H + ov)
+        W = 500 * cu
+        spine(D, 0, -ov, W, H + ov, ratio=0.245, a0=30)
         return W
 
-    @def_("J")
+    @def_("J", 0.6)
     def _(D):
-        W = 440 * cu; xj = W - sl
-        rxh, ryh = W * 0.30, H * 0.17
-        cy = -ov + t / 2 + ryh
+        W = 380 * cu; xj = W - sl
+        rxh, ryh = W * 0.36, 120
+        cy = -110 + ey + ryh
         montant(D, xj, cy, H); tete(D, xj, H)
-        D.trait(arc(xj - rxh, cy, rxh, ryh, 0, -170))
+        D.trait(arc(xj - rxh, cy, rxh, ryh, 12, -150))
         return W
 
     @def_("U")
     def _(D):
-        W = 700 * cu; xl, xr = sl, W - sl
-        ry = H * 0.26; cy = -ov + t / 2 + ry
+        W = 690 * cu; xl, xr = sl, W - sl
+        ry = H * 0.27; cy = -ov + ey + ry
+        ep_d = max(dt, t * 1.1)
         montant(D, xl, cy, H); tete(D, xl, H)
-        montant(D, xr, cy, H); tete(D, xr, H)
-        D.trait(arc(W / 2, cy, (xr - xl) / 2, ry, 180, 360))
+        montant(D, xr, 0, H, ep_d); tete(D, xr, H, ep=ep_d)
+        # La panse est dessinée comme un croissant exact : un bord extérieur elliptique et une épaisseur
+        # qui varie avec l'angle (pleine en bas à gauche, déliée en remontant à droite : l'axe oblique).
+        x0, x1 = xl - w / 2, xr + ep_d / 2
+        cx, rx, ryo = (x0 + x1) / 2, (x1 - x0) / 2, cy + ov
+        prof = [(180, w), (235, w * 0.96), (275, w * 0.72), (320, ep_d * 1.25), (360, ep_d)]
+
+        def ep(a):
+            for (a0, e0), (a1, e1) in zip(prof, prof[1:]):
+                if a <= a1:
+                    return e0 + (e1 - e0) * (a - a0) / (a1 - a0)
+        dehors, dedans = [], []
+        for k in range(61):
+            a = 180 + 3 * k; c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+            px, py = cx + rx * c, cy + ryo * sn
+            nx, ny = c / rx, sn / ryo; nn = math.hypot(nx, ny)
+            dehors.append((px, py)); dedans.append((px - ep(a) * nx / nn, py - ep(a) * ny / nn))
+        D.poly(dehors + dedans[::-1])
+        D.rect(xl - w / 2, cy - 4, xl + w / 2, cy + 60)                    # raccord net avec le fût gauche
+        D.rect(xr - ep_d / 2, 0, xr + se * 0.7, ts)                        # petit éperon
         return W
 
-    # ---- MINUSCULES ------------------------------------------------------------------------------------------
-    def drapeau(D, xs, y):            # petit empattement de tête à gauche d'un montant
-        D.rect(xs - sl * 0.9, y - ts, xs + w / 2, y)
+    # ---- MINUSCULES -----------------------------------------------------------------------------------------
+    r_pt = w * 0.60
+
+    def point(D, x, y, r=None):
+        r = r_pt if r is None else r
+        D.trait([(x, y)], a=r, b=r)
+
+    y_point = XH + (ASC - XH) * 0.64
 
     @def_("l")
     def _(D):
-        xs = sl; montant(D, xs, 0, ASC); pied(D, xs); drapeau(D, xs, ASC)
+        xs = sl; tige(D, xs, 0, ASC); pied(D, xs)
         return 2 * sl
 
     @def_("i")
     def _(D):
-        xs = sl; montant(D, xs, 0, XH); pied(D, xs); drapeau(D, xs, XH)
-        D.trait([(xs, XH + (ASC - XH) * 0.68)], a=w * 0.62, b=w * 0.62)
+        xs = sl; tige(D, xs, 0, XH); pied(D, xs)
+        point(D, xs + 4, y_point)
         return 2 * sl
 
     @def_("dotlessi")
     def _(D):
-        xs = sl; montant(D, xs, 0, XH); pied(D, xs); drapeau(D, xs, XH)
+        xs = sl; tige(D, xs, 0, XH); pied(D, xs)
         return 2 * sl
 
     @def_("j")
     def _(D):
-        xj = sl + 40
-        rxh, ryh = 88, 80
-        cy = -DS + t / 2 + ryh
-        montant(D, xj, cy, XH); drapeau(D, xj, XH)
-        D.trait(arc(xj - rxh, cy, rxh, ryh, 0, -165))
-        D.trait([(xj, XH + (ASC - XH) * 0.68)], a=w * 0.62, b=w * 0.62)
-        D.chasse = (xj - sl * 0.9, xj + w / 2)        # le crochet du bas passe sous la lettre précédente
+        xj = sl + 30
+        rxh, ryh = 90, 85
+        cy = -DS + ey + ryh
+        tige(D, xj, cy, XH)
+        D.trait(arc(xj - rxh, cy, rxh, ryh, 12, -160))
+        goutte(D, xj - 2 * rxh + 16, cy - ryh * 0.30, w * 0.40)
+        point(D, xj + 4, y_point)
+        D.chasse = (xj - w / 2 - se * 1.25, xj + w / 2)
         return xj + sl
 
     @def_("o")
     def _(D):
-        W = 500 * cu
+        W = 470 * cu
         D.anneau(0, -ov, W, XH + ov)
         return W
 
     @def_("c")
     def _(D):
-        W = 440 * cu
-        rx, ry = (W - w) / 2, (XH + 2 * ov - t) / 2
+        W = 400 * cu
+        rx, ry = W / 2 - ex, (XH + 2 * ov) / 2 - ey
         D.trait(arc(W / 2, XH / 2, rx, ry, 42, 318))
+        x, y = pol(W / 2, XH / 2, rx, ry, 42)
+        goutte(D, x - w * 0.10, y - w * 0.12, w * 0.46)
         return W
+
+    def dessin_e(D, W):
+        rx, ry = W / 2 - ex, (XH + 2 * ov) / 2 - ey
+        yb = XH * 0.57                                   # œil petit et haut : signature Garamond
+        D.trait(arc(W / 2, XH / 2, rx, ry, 8, 322))
+        D.rect(ex * 0.6, yb - t * 0.42, W - ex * 1.2, yb + t * 0.42)
 
     @def_("e")
     def _(D):
-        W = 470 * cu
-        rx, ry = (W - w) / 2, (XH + 2 * ov - t) / 2
-        yb = XH * 0.47
-        D.trait([(w / 2 + 10, yb), (W - w / 2, yb)] + arc(W / 2, XH / 2, rx, ry, 0, 322)[1:])
+        W = 420 * cu
+        dessin_e(D, W)
+        return W
+
+    def dessin_a(D, W, pied_droit=True):
+        """a à deux étages : panse basse, fût droit, et un arc en haut qui finit en goutte."""
+        xs = W - sl * 0.8
+        yp = XH * 0.58                                   # haut de la panse
+        D.anneau(0, -ov, xs + w / 2, yp)
+        montant(D, xs, 0, XH * 0.70)
+        rxa, rya = (xs - w * 0.55) / 2 + 6, XH * 0.30
+        cya = XH + ov - ey - rya
+        D.trait(arc(xs - rxa, cya, rxa, rya, -10, 150))
+        x, y = pol(xs - rxa, cya, rxa, rya, 150)
+        goutte(D, x + w * 0.08, y - w * 0.18, w * 0.44)
+        if pied_droit:
+            D.trait([(xs, ts), (xs + se * 0.9, ey * 0.7)])        # petite queue vers la droite
+        return xs
+
+    @def_("a")
+    def _(D):
+        W = 430 * cu
+        dessin_a(D, W)
         return W
 
     @def_("b")
     def _(D):
-        W = 500 * cu; xs = sl
-        montant(D, xs, 0, ASC); drapeau(D, xs, ASC); D.rect(xs - sl, 0, xs, ts)
+        W = 480 * cu; xs = sl
+        tige(D, xs, 0, ASC)
         D.anneau(xs - w / 2, -ov, W, XH + ov)
         return W
 
     @def_("d")
     def _(D):
-        W = 500 * cu; xs = W - sl
-        montant(D, xs, 0, ASC); tete(D, xs, ASC, l=sl * 0.9, r=w / 2); D.rect(xs, 0, xs + sl, ts)
+        W = 490 * cu; xs = W - sl
+        tige(D, xs, 0, ASC); pied(D, xs, l=w / 2)
         D.anneau(0, -ov, xs + w / 2, XH + ov)
         return W
 
     @def_("p")
     def _(D):
-        W = 500 * cu; xs = sl
-        montant(D, xs, -DS, XH); drapeau(D, xs, XH); D.rect(xs - sl, -DS, xs + sl, -DS + ts)
+        W = 490 * cu; xs = sl
+        tige(D, xs, -DS, XH)
+        D.rect(xs - sl, -DS, xs + sl, -DS + ts)
+        conge(D, xs - w / 2, -DS + ts, -1, 1); conge(D, xs + w / 2, -DS + ts, 1, 1)
         D.anneau(xs - w / 2, -ov, W, XH + ov)
         return W
 
     @def_("q")
     def _(D):
-        W = 500 * cu; xs = W - sl
-        montant(D, xs, -DS, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2); D.rect(xs - sl, -DS, xs + sl, -DS + ts)
+        W = 490 * cu; xs = W - sl
+        montant(D, xs, -DS, XH + ov)
+        D.rect(xs - sl, -DS, xs + sl, -DS + ts)
+        conge(D, xs - w / 2, -DS + ts, -1, 1); conge(D, xs + w / 2, -DS + ts, 1, 1)
         D.anneau(0, -ov, xs + w / 2, XH + ov)
         return W
-
-    @def_("a")
-    def _(D):
-        W = 500 * cu; xs = W - sl
-        D.anneau(0, -ov, xs + w / 2, XH + ov)
-        montant(D, xs, 0, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2); D.rect(xs, 0, xs + sl, ts)
-        return W
-
-    @def_("ae")
-    def _(D):
-        """æ : la panse du a, son fût… et le e posé SUR ce fût (un seul trait vertical pour deux lettres)."""
-        W = 500 * cu; xs = W - sl
-        D.anneau(0, -ov, xs + w / 2, XH + ov)
-        montant(D, xs, 0, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2)        # pas d'empattement de pied : le e prend le relais
-        D.ox = xs - w / 2                                                  # le flanc gauche du e = le fût du a
-        We = 470 * cu
-        rx, ry = (We - w) / 2, (XH + 2 * ov - t) / 2
-        yb = XH * 0.47
-        D.trait([(w / 2 + 10, yb), (We - w / 2, yb)] + arc(We / 2, XH / 2, rx, ry, 0, 322)[1:])
-        D.ox = 0
-        return xs - w / 2 + We
 
     @def_("g")
     def _(D):
-        W = 500 * cu; xs = W - sl
-        D.anneau(0, -ov, xs + w / 2, XH + ov)
-        rxh, ryh = (xs - 10) * 0.52, 92
-        cy = -DS + t / 2 + ryh
-        montant(D, xs, cy, XH); tete(D, xs, XH, l=sl * 0.9, r=w / 2)
-        D.trait(arc(xs - rxh, cy, rxh, ryh, 0, -172))
+        """g à deux boucles (« binoculaire ») : petite panse, lien, grande boucle sous la ligne, oreille."""
+        W = 470 * cu
+        x1 = W * 0.80
+        yb0 = XH * 0.30
+        D.anneau(W * 0.06, yb0, x1, XH + ov)                               # panse du haut
+        D.rect(x1 - w * 0.55, XH - t * 0.9, W, XH + ov * 0.5)              # oreille
+        goutte(D, W - w * 0.15, XH - t * 0.2, w * 0.30)
+        cxl, ryl = W * 0.30, XH * 0.19
+        D.trait(arc(cxl + W * 0.05, yb0 - ryl * 0.1, W * 0.20, ryl, 225, 290) + [(W * 0.72, yb0 - ryl * 1.05)])   # lien
+        D.anneau(-W * 0.02, -DS - ov, W * 0.98, yb0 - ryl * 1.05 + ey)     # grande boucle du bas
         return W
+
+    def arche(D, xs, xr):
+        rx = (xr - xs) / 2; ry = XH * 0.32
+        cy = XH + ov * 0.3 - ey - ry
+        D.trait(arc(xs + rx, cy, rx, ry, 158, -12))     # -12° : l'arc plonge dans le fût, la jonction disparaît
+        return cy
 
     @def_("n")
     def _(D):
-        W = 500 * cu; xs = sl
-        montant(D, xs, 0, XH); pied(D, xs); drapeau(D, xs, XH)
-        xr = W - sl
-        rx = (xr - xs) / 2; ry = XH * 0.30
-        cy = XH - t / 2 - ry
-        D.trait(arc(xs + rx, cy, rx, ry, 180, 0))
+        W = 500 * cu; xs = sl; xr = W - sl
+        tige(D, xs, 0, XH); pied(D, xs)
+        cy = arche(D, xs, xr)
         montant(D, xr, 0, cy); pied(D, xr)
         return W
 
     @def_("h")
     def _(D):
-        W = 500 * cu; xs = sl
-        montant(D, xs, 0, ASC); pied(D, xs); drapeau(D, xs, ASC)
-        xr = W - sl
-        rx = (xr - xs) / 2; ry = XH * 0.30
-        cy = XH - t / 2 - ry
-        D.trait(arc(xs + rx, cy, rx, ry, 180, 0))
+        W = 500 * cu; xs = sl; xr = W - sl
+        tige(D, xs, 0, ASC); pied(D, xs)
+        cy = arche(D, xs, xr)
         montant(D, xr, 0, cy); pied(D, xr)
         return W
 
     @def_("m")
     def _(D):
-        W = 780 * cu; xs = sl; xm = W / 2; xr = W - sl
-        montant(D, xs, 0, XH); pied(D, xs); drapeau(D, xs, XH)
-        rx = (xm - xs) / 2; ry = XH * 0.30; cy = XH - t / 2 - ry
-        D.trait(arc(xs + rx, cy, rx, ry, 180, 0))
-        montant(D, xm, 0, cy); pied(D, xm)
-        D.trait(arc(xm + rx, cy, rx, ry, 180, 0))
-        montant(D, xr, 0, cy); pied(D, xr)
+        W = 770 * cu; xs = sl; xm = W / 2; xr = W - sl
+        tige(D, xs, 0, XH); pied(D, xs)
+        cy = arche(D, xs, xm); montant(D, xm, 0, cy); pied(D, xm)
+        arche(D, xm, xr); montant(D, xr, 0, cy); pied(D, xr)
         return W
 
-    @def_("r")
+    @def_("r", 0.7)
     def _(D):
         W = 340 * cu; xs = sl
-        montant(D, xs, 0, XH); pied(D, xs); drapeau(D, xs, XH)
-        rx = (W - xs) * 0.9; ry = XH * 0.30; cy = XH - t / 2 - ry
-        D.trait(arc(xs + rx, cy, rx, ry, 180, 80))
-        D.trait([(xs + rx * 0.85, XH - t / 2)], a=w * 0.5, b=w * 0.5)
+        tige(D, xs, 0, XH); pied(D, xs, r=sl * 1.25)
+        rx = (W - xs) * 0.78; ry = XH * 0.30; cy = XH + ov * 0.3 - ey - ry
+        D.trait(arc(xs + rx, cy, rx, ry, 158, 72))
+        x, y = pol(xs + rx, cy, rx, ry, 72)
+        goutte(D, x + w * 0.02, y - w * 0.22, w * 0.44)
         return W
 
     @def_("u")
     def _(D):
         W = 500 * cu; xl, xr = sl, W - sl
-        ry = XH * 0.30; cy = -ov + t / 2 + ry
-        montant(D, xl, cy, XH); drapeau(D, xl, XH)
-        D.trait(arc((xl + xr) / 2, cy, (xr - xl) / 2, ry, 180, 360))
-        montant(D, xr, 0, XH); drapeau(D, xr, XH); D.rect(xr, 0, xr + sl, ts)
+        ry = XH * 0.32; cy = -ov + ey + ry
+        tige(D, xl, cy, XH)
+        D.trait(arc((xl + xr) / 2, cy, (xr - xl) / 2, ry, 168, 338))
+        tige(D, xr, 0, XH); pied(D, xr, l=w / 2)
         return W
 
     @def_("f", 0.4)
     def _(D):
-        W = 330 * cu; xs = sl + 20
-        rx, ry = 150, 100
-        montant(D, xs, 0, ASC - ry); pied(D, xs)
-        D.trait(arc(xs + rx, ASC - t / 2 - ry, rx, ry, 180, 60))
-        D.rect(xs - sl * 1.2, XH - t, xs + sl * 1.3, XH)
-        D.chasse = (xs - sl * 1.2, xs + sl * 1.3)      # le crochet du haut déborde sur la lettre suivante
+        W = 320 * cu; xs = sl + 10
+        rx, ry = 120, 95
+        montant(D, xs, 0, ASC - ry); pied(D, xs, r=sl * 1.15)
+        D.trait(arc(xs + rx, ASC - ey - ry, rx, ry, 192, 40))
+        x, y = pol(xs + rx, ASC - ey - ry, rx, ry, 40)
+        goutte(D, x - w * 0.06, y - w * 0.12, w * 0.42)
+        D.rect(xs - sl * 1.05, XH - t, xs + sl * 1.25, XH)
+        D.chasse = (xs - sl, xs + sl * 1.25)
         return W
 
     @def_("t", 0.6)
     def _(D):
-        W = 330 * cu; xs = sl + 10
-        montant(D, xs, 0.3 * XH, XH * 1.28); D.rect(xs - w / 2, XH * 1.28 - ts, xs + w / 2, XH * 1.28)
-        D.trait([(xs, 0.3 * XH)] + arc(xs + 70, 0.3 * XH, 70, 0.3 * XH - t / 2 + ov, 180, 280)[1:])
-        D.rect(xs - sl * 1.2, XH - t, xs + sl * 1.4, XH)
+        W = 320 * cu; xs = sl + 10
+        yh = XH * 1.20
+        montant(D, xs, XH * 0.28, yh)
+        D.poly([(xs - w / 2, yh), (xs + w / 2, yh), (xs + w / 2, yh + w * 0.75)])           # pointe en biseau
+        D.trait([(xs, XH * 0.28)] + arc(xs + 80, XH * 0.28, 80, XH * 0.28 - ey + ov, 180, 295)[1:])
+        D.rect(xs - sl * 1.0, XH - t, xs + sl * 1.2, XH)
         return W
 
-    @def_("k", 0.6)
+    @def_("k", 0.5)
     def _(D):
-        W = 480 * cu; xs = sl
-        montant(D, xs, 0, ASC); pied(D, xs); drapeau(D, xs, ASC)
-        ym = XH * 0.36
-        D.ligne((xs, ym), (W - sl, XH), dt, 0, XH, ext0=False)
-        D.ligne((W * 0.36, ym + (XH - ym) * 0.50), (W - sl, 0), dw * 0.9, 0, XH, ext0=False)
-        tete(D, W - sl, XH, l=sl * 0.8, r=sl * 0.6); pied(D, W - sl, l=sl * 0.8, r=sl * 0.8)
+        W = 470 * cu; xs = sl
+        tige(D, xs, 0, ASC); pied(D, xs)
+        ym = XH * 0.34
+        D.ligne((xs + w / 2 - 4, ym), (W - sl, XH), dt, 0, XH, ext0=False)
+        D.ligne((W * 0.34, ym + (XH - ym) * 0.46), (W - sl * 0.75, 0), dw * 0.9, 0, XH, ext0=False)
+        tete(D, W - sl, XH, ep=dt * 1.4, conges=False); pied(D, W - sl * 0.75, ep=dw, conges=False)
         return W
 
-    @def_("v", 0.3)
+    @def_("v", 0.2)
     def _(D):
-        W = 500 * cu; xa = W / 2
-        D.ligne((sl, XH), (xa - 4, 0), dw * 0.9, 0, XH)
-        D.ligne((xa + 4, 0), (W - sl, XH), dt, 0, XH)
-        tete(D, sl, XH); tete(D, W - sl, XH)
+        W = 470 * cu; xa = W / 2 + 4
+        D.ligne((sl, XH), (xa - dw * 0.3, -8), dw * 0.9, -8, XH)
+        D.ligne((xa, -8), (W - sl, XH), dt, -8, XH)
+        tete(D, sl, XH, ep=dw, conges=False); tete(D, W - sl, XH, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("w", 0.3)
+    @def_("w", 0.2)
     def _(D):
-        W = 720 * cu; q = W / 4
-        D.ligne((sl, XH), (q, 0), dw * 0.9, 0, XH)
-        D.ligne((q + 6, 0), (2 * q, XH), dt, 0, XH)
-        D.ligne((2 * q, XH), (3 * q - 6, 0), dw * 0.9, 0, XH)
-        D.ligne((3 * q, 0), (W - sl, XH), dt, 0, XH)
-        tete(D, sl, XH); tete(D, W - sl, XH); tete(D, 2 * q, XH, l=sl * 0.5, r=sl * 0.5)
+        W = 690 * cu; q = W / 4
+        D.ligne((sl, XH), (q + 4 - dw * 0.3, -8), dw * 0.9, -8, XH)
+        D.ligne((q + 4, -8), (2 * q, XH * 0.94), dt, -8, XH)
+        D.ligne((2 * q - 8, XH), (3 * q - 4 - dw * 0.3, -8), dw * 0.9, -8, XH)
+        D.ligne((3 * q - 4, -8), (W - sl, XH), dt, -8, XH)
+        tete(D, sl, XH, ep=dw, conges=False); tete(D, W - sl, XH, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("x", 0.5)
+    @def_("x", 0.4)
     def _(D):
-        W = 500 * cu
+        W = 470 * cu
         D.ligne((sl, XH), (W - sl, 0), dw * 0.9, 0, XH)
         D.ligne((W - sl, XH), (sl, 0), dt, 0, XH)
-        for x in (sl, W - sl):
-            tete(D, x, XH); pied(D, x)
+        tete(D, sl, XH, ep=dw, conges=False); pied(D, W - sl, ep=dw, conges=False)
+        tete(D, W - sl, XH, ep=dt * 1.4, conges=False); pied(D, sl, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("y", 0.3)
+    @def_("y", 0.2)
     def _(D):
-        W = 500 * cu
-        haut, bas = (W - sl, XH), (W * 0.24, -DS)                     # le délié descend jusqu'à la queue
-        x_base = haut[0] + (bas[0] - haut[0]) * XH / (XH + DS)       # où il croise la ligne de base
-        D.ligne((sl, XH), (x_base, 0), dw * 0.9, 0, XH)              # le plein le rejoint exactement là
-        D.ligne(haut, bas, dt * 1.3, -DS, XH)
-        D.rect(bas[0] - sl * 0.9, -DS, bas[0] + sl * 0.3, -DS + ts)    # petit pied au bout de la queue
-        tete(D, sl, XH); tete(D, W - sl, XH)
+        W = 470 * cu
+        haut, bas = (W - sl, XH), (W * 0.20, -DS * 0.80)
+        x_base = haut[0] + (bas[0] - haut[0]) * XH / (XH + DS * 0.80)
+        D.ligne((sl, XH), (x_base, 0), dw * 0.9, 0, XH)
+        D.ligne(haut, bas, dt * 1.2, None, XH, ext1=False)
+        fin = (bas[0] - 52, -DS + 34)
+        D.trait([(bas[0] + 6, bas[1] + 10), (bas[0] - 20, -DS + 22), fin], a=dt * 0.6, b=dt * 0.6)
+        goutte(D, fin[0], fin[1] + 6, w * 0.38)
+        tete(D, sl, XH, ep=dw, conges=False); tete(D, W - sl, XH, ep=dt * 1.4, conges=False)
         return W
 
-    @def_("z", 0.6)
+    @def_("z", 0.5)
     def _(D):
-        W = 440 * cu
-        D.rect(0, XH - t, W, XH); bec_bas(D, 0, XH)
-        D.rect(0, 0, W, t); bec_haut(D, W - tb, 0)
-        D.ligne((W * 0.84, XH), (W * 0.14, 0), dw * 0.8, 0, XH)
+        W = 420 * cu
+        D.rect(0, XH - t, W, XH); bec_bas(D, 0, XH, gauche=True)
+        D.rect(0, 0, W, t); bec_haut(D, W)
+        D.ligne((W * 0.86, XH), (W * 0.12, 0), dw * 0.8, 0, XH)
         return W
 
     @def_("s")
     def _(D):
-        W = 400 * cu
-        spine(D, 0, -ov, W, XH + ov, ratio=0.255)
+        W = 360 * cu
+        spine(D, 0, -ov, W, XH + ov, ratio=0.25, a0=30)
         return W
 
-    # ---- CHIFFRES --------------------------------------------------------------------------------------------
+    # ---- LIGATURES ------------------------------------------------------------------------------------------
+    @def_("ae")
+    def _(D):
+        """æ : le a, et le e posé sur son fût (un seul trait vertical pour deux lettres)."""
+        Wa = 430 * cu
+        xs = dessin_a(D, Wa, pied_droit=False)
+        D.ox = xs - w / 2
+        dessin_e(D, 420 * cu)
+        D.ox = 0
+        return xs - w / 2 + 420 * cu
+
+    @def_("AE", 0.3)
+    def _(D):
+        """Æ : la jambe fine du A monte jusqu'au fût du E, qui remplace la jambe épaisse."""
+        We = 540 * cu
+        xg = sl - 6
+        xE = xg + 0.36 * H * cu
+        D.ligne((xg, 0), (xE - w * 0.3, H), dt, 0, H)
+        pied(D, xg, ep=dt * 1.4, conges=False)
+        yb = H * 0.30
+        D.rect(xg + (xE - w * 0.3 - xg) * yb / H, yb - t * 0.42, xE, yb + t * 0.42)
+        montant(D, xE, 0, H); pied(D, xE, r=w / 2)
+        fin = xE + We - sl
+        D.rect(xE - w * 0.3 - dt, H - t, fin * 0.97, H); bec_bas(D, fin * 0.97, H)
+        D.rect(xE, 0, fin, t); bec_haut(D, fin)
+        ym, xm = H * 0.51, xE + (We * 0.80 - sl)
+        D.rect(xE, ym - t / 2, xm, ym + t / 2)
+        D.poly([(xm - tb, ym), (xm, ym + bk * 0.45), (xm, ym - bk * 0.45)])
+        return fin
+
+    # ---- CHIFFRES (alignés : pour les prix) -----------------------------------------------------------------
     @def_("zero")
     def _(D):
-        W = 520 * cu
+        W = 500 * cu
         D.anneau(0, -ov, W, H + ov)
         return W
 
     @def_("one", 0.6)
     def _(D):
-        W = 380 * cu; xs = W * 0.62
-        montant(D, xs, 0, H); pied(D, xs, l=sl * 1.1, r=sl * 1.1)
-        D.ligne((xs - 4, H), (xs - W * 0.42, H * 0.82), dt * 1.2, None, H, ext0=False)
+        W = 380 * cu; xs = W * 0.58
+        montant(D, xs, 0, H); pied(D, xs, l=sl * 1.05, r=sl * 1.05)
+        D.ligne((xs - 4, H), (xs - W * 0.40, H * 0.80), dt * 1.2, None, H, ext0=False)
         return W
 
     @def_("two")
     def _(D):
-        W = 500 * cu
-        rx, ry = (W - w) / 2, H * 0.26
-        cy = H - t / 2 - ry
-        D.trait(arc(W / 2, cy, rx, ry, 168, -38) + [(w / 2 + 14, t)])
-        D.rect(0, 0, W, t)
+        W = 490 * cu
+        rx, ry = W / 2 - ex, H * 0.25
+        cy = H - ey - ry
+        D.trait(arc(W / 2, cy, rx, ry, 165, -36) + [(ex + 10, t)])
+        D.rect(0, 0, W, t); bec_haut(D, W)
+        x, y = pol(W / 2, cy, rx, ry, 165)
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.42)
         return W
 
     @def_("three")
     def _(D):
-        W = 500 * cu; ym = H * 0.53
-        ryT = (H - t / 2 - ym) / 2 + 2
-        ryB = (ym - (-ov + t / 2)) / 2
-        D.trait(arc(W / 2, H - t / 2 - ryT, (W - w) / 2 * 0.90, ryT, 150, -90))
-        D.trait(arc(W / 2, -ov + t / 2 + ryB, (W - w) / 2, ryB, 90, -150))
+        W = 480 * cu; ym = H * 0.54
+        ryT = (H - ey - ym) / 2 + 2
+        ryB = (ym - (-ov + ey)) / 2
+        D.trait(arc(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152, -90))
+        D.trait(arc(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, 90, -152))
+        x, y = pol(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152)
+        goutte(D, x + w * 0.08, y - w * 0.14, w * 0.38)
+        x, y = pol(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, -152)
+        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38)
         return W
 
     @def_("four", 0.6)
     def _(D):
-        W = 540 * cu; xs = W * 0.70; yb = H * 0.30
-        montant(D, xs, 0, H); pied(D, xs, l=sl * 1.1, r=sl * 1.1)
-        D.ligne((xs, H), (0.03 * W + dw * 0.4, yb), dw * 0.75, None, H, ext0=True, ext1=False)
+        W = 520 * cu; xs = W * 0.68; yb = H * 0.30
+        montant(D, xs, 0, H); pied(D, xs, l=sl * 1.05, r=sl * 1.05)
+        D.ligne((xs, H), (0.03 * W + dw * 0.3, yb), dt * 1.2, None, H, ext0=True, ext1=False)
         D.rect(0, yb - t / 2, W, yb + t / 2)
         return W
 
     @def_("five")
     def _(D):
-        W = 500 * cu; xl = w / 2 + 28; yt = H * 0.61
-        D.rect(xl - w / 2, H - t, W * 0.92, H); bec_bas(D, W * 0.92 - tb, H)
-        montant(D, xl, yt, H)
-        ry = (yt - (-ov + t / 2)) / 2; cy = -ov + t / 2 + ry
-        D.trait([(xl, yt - 6)] + arc(W / 2, cy, (W - w) / 2, ry, 128, -145))
+        W = 480 * cu; xl = ex + 30; yt = H * 0.60
+        D.rect(xl - w * 0.35, H - t, W * 0.90, H)
+        montant(D, xl, yt, H, w * 0.7)
+        ry = (yt - (-ov + ey)) / 2; cy = -ov + ey + ry
+        D.trait([(xl, yt - 4)] + arc(W / 2, cy, W / 2 - ex, ry, 132, -150))
+        x, y = pol(W / 2, cy, W / 2 - ex, ry, -150)
+        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38)
         return W
 
     @def_("six")
     def _(D):
-        W = 520 * cu
-        D.anneau(0, -ov, W, H * 0.64)
-        D.trait(arc(W / 2, H / 2, (W - w) / 2, (H + 2 * ov - t) / 2, 66, 214))
+        W = 500 * cu
+        D.anneau(0, -ov, W, H * 0.62)
+        D.trait(arc(W / 2, H / 2, W / 2 - ex, (H + 2 * ov) / 2 - ey, 62, 214))
         return W
 
     @def_("nine")
     def _(D):
-        W = 520 * cu
-        D.anneau(0, -ov, W, H * 0.64)
-        D.trait(arc(W / 2, H / 2, (W - w) / 2, (H + 2 * ov - t) / 2, 66, 214))
+        W = 500 * cu
+        D.anneau(0, -ov, W, H * 0.62)
+        D.trait(arc(W / 2, H / 2, W / 2 - ex, (H + 2 * ov) / 2 - ey, 62, 214))
         D.tourne180(W, H)
         return W
 
-    @def_("seven", 0.7)
+    @def_("seven", 0.6)
     def _(D):
-        W = 500 * cu
-        D.rect(0, H - t, W, H); bec_bas(D, 0, H)
-        D.ligne((W * 0.92, H), (W * 0.28, 0), dw, 0, H)
+        W = 480 * cu
+        D.rect(0, H - t, W, H); bec_bas(D, 0, H, gauche=True)
+        D.ligne((W * 0.94, H), (W * 0.32, 0), dw * 0.9, 0, H)
         return W
 
     @def_("eight")
     def _(D):
-        W = 500 * cu
-        D.anneau(W * 0.07, H * 0.49, W * 0.93, H + ov)
-        D.anneau(0, -ov, W, H * 0.55)
+        W = 480 * cu
+        D.anneau(W * 0.08, H * 0.50, W * 0.92, H + ov)
+        D.anneau(0, -ov, W, H * 0.56)
         return W
 
-    # ---- PONCTUATION -----------------------------------------------------------------------------------------
-    r_pt = w * 0.60
-
-    def point(D, x, y):
-        D.trait([(x, y)], a=r_pt, b=r_pt)
-
+    # ---- PONCTUATION ----------------------------------------------------------------------------------------
     @def_("period")
     def _(D):
         point(D, r_pt, r_pt); return 2 * r_pt
 
+    def virgule(D, y):
+        point(D, r_pt, y + r_pt)
+        D.poly([(r_pt + r_pt * 0.9, y + r_pt), (r_pt - r_pt * 0.2, y), (r_pt - r_pt * 1.1, y - r_pt * 2.4), (r_pt + r_pt * 0.3, y - r_pt * 0.8)])
+
     @def_("comma")
     def _(D):
-        point(D, r_pt, r_pt)
-        D.poly([(r_pt + r_pt * 0.8, r_pt), (r_pt - r_pt * 0.2, 0), (r_pt - r_pt * 1.0, -r_pt * 2.4), (r_pt + r_pt * 0.3, -r_pt * 0.8)])
-        return 2 * r_pt
+        virgule(D, 0); return 2 * r_pt
 
     @def_("colon")
     def _(D):
@@ -638,40 +759,38 @@ def fabriquer(P):
 
     @def_("semicolon")
     def _(D):
-        point(D, r_pt, XH - r_pt)
-        point(D, r_pt, r_pt)
-        D.poly([(r_pt + r_pt * 0.8, r_pt), (r_pt - r_pt * 0.2, 0), (r_pt - r_pt * 1.0, -r_pt * 2.4), (r_pt + r_pt * 0.3, -r_pt * 0.8)])
-        return 2 * r_pt
+        point(D, r_pt, XH - r_pt); virgule(D, 0); return 2 * r_pt
 
     @def_("periodcentered")
     def _(D):
         point(D, r_pt, XH * 0.52); return 2 * r_pt
 
-    @def_("ampersand")
-    def _(D):
-        """Esperluette en un seul trait : pied droit → diagonale → boucle du haut → panse du bas → bras."""
-        W = 640 * cu
-        boucle = arc(W * 0.40, H * 0.775, W * 0.15, H * 0.19 - t / 2, 222, -48)
-        panse = arc(W * 0.40, H * 0.29, W * 0.31, H * 0.29 - t / 2 + ov / 2, 128, 352)
-        D.trait([(W * 0.93, t / 2 + 4), (W * 0.83, t / 2 + 4)] + boucle + panse + [(W - w / 2 - 6, H * 0.46)])
-        D.rect(W - w / 2 - 6 - sl * 0.7, H * 0.46 - ts / 2, W - w / 2 - 6 + sl * 0.7, H * 0.46 + ts / 2)
-        return W
-
     @def_("exclam")
     def _(D):
         xc = r_pt
-        D.poly([(xc - w * 0.52, H), (xc + w * 0.52, H), (xc + t * 0.55, H * 0.26), (xc - t * 0.55, H * 0.26)])
+        D.poly([(xc - w * 0.50, H), (xc + w * 0.50, H), (xc + t * 0.35, H * 0.27), (xc - t * 0.35, H * 0.27)])
         point(D, xc, r_pt); return 2 * r_pt
 
     @def_("question")
     def _(D):
-        W = 440 * cu; ry = H * 0.25; cy = H - t / 2 - ry
-        rx = (W - w) / 2
-        D.trait(arc(W / 2, cy, rx, ry, 170, -80) + [(W / 2 - 4, H * 0.30)])
+        W = 420 * cu; ry = H * 0.24; cy = H - ey - ry
+        D.trait(arc(W / 2, cy, W / 2 - ex, ry, 165, -80) + [(W / 2 - 4, H * 0.30)])
+        x, y = pol(W / 2, cy, W / 2 - ex, ry, 165)
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.40)
         point(D, W / 2 - 4, r_pt); return W
 
+    @def_("ampersand")
+    def _(D):
+        """Esperluette en un seul trait : pied droit → diagonale → boucle du haut → panse du bas → bras."""
+        W = 660 * cu
+        boucle = arc(W * 0.40, H * 0.77, W * 0.15, H * 0.19 - ey, 222, -48)
+        panse_ = arc(W * 0.40, H * 0.29, W * 0.31, H * 0.29 - ey + ov / 2, 128, 352)
+        D.trait([(W * 0.95, ey), (W * 0.84, ey)] + boucle + panse_ + [(W - ex - 6, H * 0.46)])
+        D.rect(W - ex - 6 - sl * 0.7, H * 0.46 - ts / 2, W - ex - 6 + sl * 0.7, H * 0.46 + ts / 2)
+        return W
+
     def coin(D, x):
-        D.poly([(x - w * 0.5, H), (x + w * 0.5, H), (x + t * 0.5, H * 0.70), (x - t * 0.5, H * 0.70)])
+        D.poly([(x - w * 0.45, H), (x + w * 0.45, H), (x + t * 0.3, H * 0.70), (x - t * 0.3, H * 0.70)])
 
     @def_("quotesingle")
     def _(D):
@@ -679,80 +798,78 @@ def fabriquer(P):
 
     @def_("quotedbl")
     def _(D):
-        coin(D, w * 0.5); coin(D, w * 0.5 + w * 1.5); return w * 2.0
+        coin(D, w * 0.5); coin(D, w * 0.5 + w * 1.4); return w * 1.9
 
     @def_("quoteright")
     def _(D):
-        point(D, r_pt, H - r_pt)
-        D.poly([(r_pt + r_pt * 0.8, H - r_pt), (r_pt - r_pt * 0.2, H), (r_pt - r_pt * 1.0, H - r_pt * 3.0), (r_pt + r_pt * 0.3, H - r_pt * 1.6)])
-        return 2 * r_pt
+        virgule(D, H - 2 * r_pt); return 2 * r_pt
 
     @def_("hyphen")
     def _(D):
-        W = 280 * cu; D.rect(0, H * 0.36, W, H * 0.36 + t * 1.5); return W
+        W = 270 * cu; D.rect(0, XH * 0.52, W, XH * 0.52 + t * 1.2); return W
 
     @def_("endash")
     def _(D):
-        W = 500 * cu; D.rect(0, H * 0.36, W, H * 0.36 + t * 1.3); return W
+        W = 500 * cu; D.rect(0, XH * 0.52, W, XH * 0.52 + t); return W
 
     @def_("emdash")
     def _(D):
-        W = 860 * cu; D.rect(0, H * 0.36, W, H * 0.36 + t * 1.3); return W
+        W = 900 * cu; D.rect(0, XH * 0.52, W, XH * 0.52 + t); return W
 
     @def_("parenleft")
     def _(D):
         R = 240
-        D.trait(arc(R, H * 0.40, R, H * 0.62, 128, 232), a=w * 0.46, b=t * 0.5)
-        return R * 0.62
+        D.trait(arc(R, H * 0.38, R, H * 0.64, 128, 232))
+        return R * 0.6
 
     @def_("parenright")
     def _(D):
         R = 240
-        D.trait(arc(-R * 0.38 + 0, H * 0.40, R, H * 0.62, 52, -52), a=w * 0.46, b=t * 0.5)
-        D.polys = [[(x + R * 0.38 + 0, y) for x, y in p] for p in D.polys]
-        return R * 0.62
+        D.trait(arc(-R * 0.4, H * 0.38, R, H * 0.64, 52, -52))
+        D.polys = [[(x + R * 0.4, y) for x, y in p] for p in D.polys]
+        return R * 0.6
 
     @def_("slash", 0.2)
     def _(D):
-        W = 400 * cu; D.ligne((0, -60), (W, H + 40), dt * 1.5, -60, H + 40); return W
+        W = 380 * cu; D.ligne((0, -60), (W, H + 40), dt * 1.4, -60, H + 40); return W
 
     def chevron(D, x0, x1, ymid, sens):
-        h = H * 0.17
+        h = XH * 0.26
         pts = [(x1, ymid + h), (x0, ymid), (x1, ymid - h)] if sens < 0 else [(x0, ymid + h), (x1, ymid), (x0, ymid - h)]
-        D.trait(pts, a=t * 0.85 + 6, b=t * 0.85 + 6)
+        D.trait(pts)
 
     @def_("guillemotleft")
     def _(D):
-        yc = XH * 0.56
-        chevron(D, 20, 140, yc, -1); chevron(D, 170, 290, yc, -1); return 310
+        yc = XH * 0.50
+        chevron(D, 30, 140, yc, -1); chevron(D, 180, 290, yc, -1); return 320
 
     @def_("guillemotright")
     def _(D):
-        yc = XH * 0.56
-        chevron(D, 20, 140, yc, 1); chevron(D, 170, 290, yc, 1); return 310
+        yc = XH * 0.50
+        chevron(D, 30, 140, yc, 1); chevron(D, 180, 290, yc, 1); return 320
 
     @def_("dollar")
     def _(D):
-        W = 480 * cu
-        spine(D, 0, H * 0.04, W, H * 0.96, ratio=0.25)
-        D.rect(W / 2 - t * 0.55, -70, W / 2 + t * 0.55, H + 70)
+        W = 470 * cu
+        spine(D, 0, H * 0.03, W, H * 0.97, ratio=0.245)
+        D.rect(W / 2 - t * 0.45, -70, W / 2 + t * 0.45, H + 70)
         return W
 
     @def_("Euro")
     def _(D):
         W = 600 * cu
-        rx, ry = (W * 0.84 - w) / 2, (H + 2 * ov - t) / 2
-        D.trait(arc(W * 0.42, H / 2, rx, ry, 42, 318))
-        for y in (H * 0.43, H * 0.58):
-            D.rect(0, y - t / 2, W * 0.62, y + t / 2)
+        rx, ry = (W * 0.84) / 2 - ex, (H + 2 * ov) / 2 - ey
+        D.trait(arc(W * 0.42, H / 2, rx, ry, 45, 318))
+        for y in (H * 0.42, H * 0.58):
+            D.rect(0, y - t * 0.4, W * 0.62, y + t * 0.4)
         return W
 
     @def_("space")
     def _(D):
         return P["space"]
 
-    # ---- ACCENTS (centrés sur x = 0, déplacés au montage) -----------------------------------------------------
-    y0, y1 = XH + (ASC - XH) * 0.40, XH + (ASC - XH) * 0.40 + 150
+    # ---- ACCENTS (centrés sur x = 0, déplacés au montage) ---------------------------------------------------
+    y0, y1 = XH + (ASC - XH) * 0.38, XH + (ASC - XH) * 0.38 + 150
     ea = max(dt * 1.6, 30)
 
     def effile(D, bas, haut, e0, e1):
@@ -762,25 +879,25 @@ def fabriquer(P):
 
     @def_("acute")
     def _(D):
-        effile(D, (-45, y0), (55, y1), max(t * 0.7, 14), max(w * 0.55, ea)); return 0
+        effile(D, (-45, y0), (55, y1), max(t * 0.5, 14), max(w * 0.55, ea)); return 0
 
     @def_("grave")
     def _(D):
-        effile(D, (45, y0), (-55, y1), max(t * 0.7, 14), max(w * 0.55, ea)); return 0
+        effile(D, (45, y0), (-55, y1), max(t * 0.5, 14), max(w * 0.55, ea)); return 0
 
     @def_("circumflex")
     def _(D):
-        D.ligne((-90, y0), (0, y1), ea, y0, y1); D.ligne((0, y1), (90, y0), ea * 1.15, y0, y1); return 0
+        effile(D, (-95, y0), (0, y1), max(t * 0.5, 14), ea)
+        effile(D, (95, y0), (0, y1), max(t * 0.5, 14), ea * 1.1); return 0
 
     @def_("dieresis")
     def _(D):
-        yy = (y0 + y1) / 2 + 10
-        rp = max(w * 0.40, 26)
-        D.trait([(-70, yy)], a=rp, b=rp); D.trait([(70, yy)], a=rp, b=rp); return 0
+        yy = (y0 + y1) / 2 + 6; rp = max(w * 0.40, 24)
+        D.trait([(-72, yy)], a=rp, b=rp); D.trait([(72, yy)], a=rp, b=rp); return 0
 
     @def_("cedilla")
     def _(D):
-        D.trait([(-10, ts), (8, -50)] + arc(-4, -84, 40, 34, 90, -150), a=max(t * 0.75, 15), b=max(t * 0.75, 15), n=12)
+        D.trait([(-10, ts), (8, -50)] + arc(-4, -84, 40, 34, 90, -150), a=max(t * 0.55, 13), b=max(t * 0.55, 13), n=12)
         return 0
 
     return G
