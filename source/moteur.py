@@ -17,7 +17,7 @@ def pol(cx, cy, rx, ry, deg):
     return (cx + rx * math.cos(math.radians(deg)), cy + ry * math.sin(math.radians(deg)))
 
 
-def arc(cx, cy, rx, ry, a0, a1, pas=6):
+def arc(cx, cy, rx, ry, a0, a1, pas=2.5):
     """Points d'un arc d'ellipse, de a0 à a1 (degrés, dans un sens ou l'autre)."""
     n = max(2, int(abs(a1 - a0) / pas) + 1)
     return [pol(cx, cy, rx, ry, a0 + (a1 - a0) * k / (n - 1)) for k in range(n)]
@@ -103,7 +103,7 @@ class Dessin:
     def poly(self, pts):
         self._ajoute(pts)
 
-    def trait(self, pts, a=None, b=None, n=20):
+    def trait(self, pts, a=None, b=None, n=72):
         """Balaie la plume le long de la polyligne pts. Sans a/b : la plume de la police, inclinée de P['ang'].
         Avec a/b : une plume ronde ou ovale, droite (points, gouttes, chevrons)."""
         if a is None:

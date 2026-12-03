@@ -54,6 +54,7 @@ Pour modifier le dessin : les **paramètres** (épaisseurs, contraste, empatteme
 | `source/fontes.py` | les deux jeux de paramètres : **le caractère de chaque police** |
 | `source/glyphes.py` | une recette par glyphe, commune aux deux polices |
 | `source/moteur.py` | la plume large : balayage, ellipses, découpes |
+| `source/courbes.py` | contours fusionnés → courbes lisses (angles, droites, cubiques) |
 | `source/crenage.py` | crénage optique mesuré sur les contours |
 | `source/construire.py` | dessin → contours → fichiers TTF/WOFF2 |
 | `fonts/` | polices compilées |

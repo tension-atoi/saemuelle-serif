@@ -14,7 +14,7 @@ Ce qui fait « Garamond » ici :
   - petite hauteur d'x, ascendantes plus hautes que les capitales.
 """
 import math
-from moteur import Dessin, arc, pol, coupe_y, horaire
+from moteur import Dessin, arc, pol, coupe_y, horaire, enveloppe
 
 
 def fabriquer(P):
@@ -113,9 +113,36 @@ def fabriquer(P):
     def bec_haut(D, x_fin, y_bas=0):
         D.poly([(x_fin - tb * 2.4, y_bas + t), (x_fin, y_bas), (x_fin - tb * 0.15, y_bas + bk)])
 
-    def goutte(D, x, y, r):
-        """Terminaison en goutte : un ovale un peu plus haut que large."""
+    def trait_coupe(D, pts, ymin=None, ymax=None):
+        """Trait de plume coupé net entre deux horizontales (chaque morceau du balayage est convexe)."""
+        T = Dessin(D.P); T.trait(pts)
+        for q in T.polys:
+            q = coupe_y(q, ymin, ymax)
+            if len(q) >= 3:
+                D.poly(q)
+
+    def inter(p, d, q, e):
+        """Intersection des droites (p, direction d) et (q, direction e)."""
+        den = d[0] * e[1] - d[1] * e[0]
+        k = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
+        return (p[0] + d[0] * k, p[1] + d[1] * k)
+
+    def plume_en(x, y):
+        a, b, t_ = P["na"], P["nb"], math.radians(P["ang"])
+        return [(x + a * math.cos(u) * math.cos(t_) - b * math.sin(u) * math.sin(t_),
+                 y + a * math.cos(u) * math.sin(t_) + b * math.sin(u) * math.cos(t_))
+                for u in (2 * math.pi * k / 72 for k in range(72))]
+
+    def goutte(D, x, y, r, bout=None):
+        """Terminaison en goutte : un ovale un peu plus haut que large.
+        bout = extrémité du trait de plume qui y mène : on ajoute l'enveloppe de la goutte et de la plume posée
+        à ce bout. Le trait s'élargit alors en douceur jusqu'à la goutte (vraie forme de goutte), et le bout
+        de la plume, long et mince, ne dépasse plus en petite pointe."""
         D.trait([(x, y)], a=r * 0.92, b=r * 1.08)
+        if bout is not None:
+            plume = plume_en(*bout)
+            ovale = [(x + r * 0.92 * math.cos(u), y + r * 1.08 * math.sin(u)) for u in (2 * math.pi * k / 72 for k in range(72))]
+            D.poly(enveloppe(plume + ovale))
 
     def panse(D, xs, ytop, ybot, xr):
         """Panse de B, D, P, R : départ du fût, demi-ellipse, retour au fût. xr = bord extérieur droit."""
@@ -125,16 +152,50 @@ def fabriquer(P):
         rx = (xr - ex) - xa
         D.trait([(xs, yt), (xa, yt)] + arc(xa, cy, rx, ry, 90, -90) + [(xs, yb)])
 
+    def spline_c2(Q, n):
+        """Spline cubique naturelle passant par les points Q (paramètre = longueur des cordes)."""
+        m = len(Q); t = [0.0]
+        for i in range(1, m):
+            t.append(t[-1] + math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]))
+        h = [t[i + 1] - t[i] for i in range(m - 1)]
+        def derivees2(v):                                   # système tridiagonal, extrémités naturelles
+            A = [0.0] * m; B = [1.0] * m; C = [0.0] * m; R = [0.0] * m
+            for i in range(1, m - 1):
+                A[i], B[i], C[i] = h[i - 1], 2 * (h[i - 1] + h[i]), h[i]
+                R[i] = 6 * ((v[i + 1] - v[i]) / h[i] - (v[i] - v[i - 1]) / h[i - 1])
+            for i in range(1, m):
+                k = A[i] / B[i - 1]; B[i] -= k * C[i - 1]; R[i] -= k * R[i - 1]
+            M = [0.0] * m; M[-1] = R[-1] / B[-1]
+            for i in range(m - 2, -1, -1):
+                M[i] = (R[i] - C[i] * M[i + 1]) / B[i]
+            return M
+        Mx, My = derivees2([q[0] for q in Q]), derivees2([q[1] for q in Q])
+        def val(v, M, i, u):
+            a, b = 1 - u, u; hh = h[i]
+            return a * v[i] + b * v[i + 1] + ((a**3 - a) * M[i] + (b**3 - b) * M[i + 1]) * hh * hh / 6
+        X, Y = [q[0] for q in Q], [q[1] for q in Q]
+        sortie = [Q[0]]
+        for i in range(m - 1):
+            for k in range(1, n + 1):
+                u = k / n
+                sortie.append((val(X, Mx, i, u), val(Y, My, i, u)))
+        return sortie
+
     def spine(D, x0, y0, x1, y1, ratio=0.25, a0=40):
-        """Ligne médiane d'un S : deux arcs reliés par une diagonale (symétrie de rotation)."""
-        rx = (x1 - x0) / 2 - ex
-        ry = (y1 - y0) * ratio
-        cx = (x0 + x1) / 2
-        cyT = y1 - ey - ry
-        T = arc(cx, cyT, rx, ry, a0, 216)
-        R = [(x0 + x1 - p[0], y0 + y1 - p[1]) for p in T]
-        D.trait(T + R[::-1])
-        return T[0], R[0]
+        """Ligne médiane d'un S, d'un seul tenant : une spline cubique (courbure continue) par sept points :
+        bout du haut, sommet, épaule gauche, CENTRE, épaule droite, base, bout du bas. Symétrie de rotation.
+        (Avant : deux arcs d'ellipse reliés par une droite, d'où deux angles de part et d'autre de l'épine.)"""
+        g, d, b_, h_ = x0 + ex, x1 - ex, y0 + ey, y1 - ey
+        L, Hh = d - g, h_ - b_
+        P = lambda u, v: (g + u * L, b_ + v * Hh)
+        ve = 1 - ratio                                     # hauteur de l'épaule du haut (centre de l'ovale du haut)
+        ca, sa = math.cos(math.radians(a0)), math.sin(math.radians(a0))
+        p0 = P(0.5 + 0.5 * ca, ve + ratio * sa)
+        t0 = (-sa * 0.5 * L, ca * ratio * Hh)              # tangente de l'ovale du haut en a0
+        cles = [p0, P(0.52, 1.0), P(0.0, ve), P(0.5, 0.5), P(1.0, 1 - ve), P(0.48, 0.0), P(0.5 - 0.5 * ca, 1 - ve - ratio * sa)]
+        pts = spline_c2(cles, 24)
+        D.trait(pts)
+        return pts[0], pts[-1]
 
     # ---- CAPITALES ------------------------------------------------------------------------------------------
     @def_("I")
@@ -298,7 +359,8 @@ def fabriquer(P):
         rx, ry = W / 2 - ex, (H + 2 * ov) / 2 - ey
         D.trait(arc(W / 2, H / 2, rx, ry, 48, 318))
         x, y = pol(W / 2, H / 2, rx, ry, 48)
-        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)      # empattement vertical (bec)
+        xb = x + ex * 0.55                                                         # bec : bord vertical qui s'évase
+        D.poly(enveloppe(plume_en(x, y) + [(xb, y + ey * 0.6), (xb, y - bk * 0.95), (xb - t, y - bk * 0.95)]))
         return W
 
     @def_("G")
@@ -309,7 +371,8 @@ def fabriquer(P):
         fin = 344
         D.trait(arc(cx, cy, rx, ry, 48, fin))                         # le C ouvert : l'arc remonte vers le fût
         x, y = pol(cx, cy, rx, ry, 48)
-        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)       # bec du haut, comme le C
+        xb = x + ex * 0.55                                                          # bec du haut, comme le C
+        D.poly(enveloppe(plume_en(x, y) + [(xb, y + ey * 0.6), (xb, y - bk * 0.95), (xb - t, y - bk * 0.95)]))
         xe, ye = pol(cx, cy, rx, ry, fin)
         ys = H * 0.47; ef = w * 0.95
         xr = xe + ef * 0.2
@@ -363,7 +426,7 @@ def fabriquer(P):
         cj = xj - rxh + (w / 2 - ex)                                     # le bord extérieur de la courbe prolonge exactement le fût
         D.trait(arc(cj, cy, rxh, ryh, 4, -150))
         x, y = pol(cj, cy, rxh, ryh, -150)
-        goutte(D, x + w * 0.02, y + w * 0.16, w * 0.34)                  # petite goutte au lieu du bout de plume brut
+        goutte(D, x + w * 0.02, y + w * 0.16, w * 0.34, bout=(x, y))                  # petite goutte au lieu du bout de plume brut
         return W
 
     @def_("U")
@@ -427,7 +490,7 @@ def fabriquer(P):
         tige(D, xj, cy - 10, XH)
         cj = xj - rxh + (w / 2 - ex)
         D.trait(arc(cj, cy, rxh, ryh, 4, -160))
-        goutte(D, cj - rxh + 16, cy - ryh * 0.30, w * 0.40)
+        goutte(D, cj - rxh + 16, cy - ryh * 0.30, w * 0.40, bout=pol(cj, cy, rxh, ryh, -160))
         point(D, xj + 4, y_point)
         D.chasse = (xj - w / 2 - se * 1.25, xj + w / 2)
         return xj + sl
@@ -444,13 +507,15 @@ def fabriquer(P):
         rx, ry = W / 2 - ex, (XH + 2 * ov) / 2 - ey
         D.trait(arc(W / 2, XH / 2, rx, ry, 42, 318))
         x, y = pol(W / 2, XH / 2, rx, ry, 42)
-        goutte(D, x - w * 0.10, y - w * 0.12, w * 0.46)
+        goutte(D, x - w * 0.10, y - w * 0.12, w * 0.46, bout=(x, y))
         return W
 
     def dessin_e(D, W):
         rx, ry = W / 2 - ex, (XH + 2 * ov) / 2 - ey
         yb = XH * 0.57                                   # œil petit et haut : signature Garamond
-        D.trait(arc(W / 2, XH / 2, rx, ry, 8, 322))
+        D.trait(arc(W / 2, XH / 2, rx, ry, 30, 322))
+        # départ du bol : coupé net au ras du dessous de la barre (avant, le bout de la plume pendait sous la barre)
+        trait_coupe(D, arc(W / 2, XH / 2, rx, ry, -8, 34), ymin=yb - t * 0.42)
         D.rect(ex * 0.6, yb - t * 0.42, W - ex * 1.2, yb + t * 0.42)
 
     @def_("e")
@@ -464,14 +529,17 @@ def fabriquer(P):
         xs = W - sl * 0.8
         yp = XH * 0.58                                   # haut de la panse
         D.anneau(0, -ov, xs + w / 2, yp)
-        montant(D, xs, 0, XH * 0.70)
+        yq = XH * 0.22                                    # bas du fût : la queue part d'ici
+        montant(D, xs, yq if pied_droit else 0, XH * 0.70)
         rxa, rya = (xs - w * 0.55) / 2 + 6, XH * 0.30
         cya = XH + ov - ey - rya
-        D.trait(arc(xs - rxa, cya, rxa, rya, -10, 150))
+        # crochet : finit à 0° (trait vertical, épaisseur du fût) puis descend droit dans le fût : aucune bosse
+        D.trait(arc(xs - rxa, cya, rxa, rya, 150, 0) + [(xs, cya - 40)])
         x, y = pol(xs - rxa, cya, rxa, rya, 150)
-        goutte(D, x + w * 0.08, y - w * 0.18, w * 0.44)
-        if pied_droit:
-            D.trait([(xs, ts), (xs + se * 0.9, ey * 0.7)])        # petite queue vers la droite
+        goutte(D, x - w * 0.10, y - w * 0.14, w * 0.47, bout=(x, y))    # la goutte recouvre le bout de la plume
+        if pied_droit:                                    # queue : le fût s'arrondit vers la droite sur la ligne de base
+            rq = se * 1.3
+            D.trait([(xs, yq + 40)] + arc(xs + rq, yq, rq, yq - ey + ov * 0.5, 180, 292)[1:])
         return xs
 
     @def_("a")
@@ -483,7 +551,7 @@ def fabriquer(P):
     @def_("b")
     def _(D):
         W = 480 * cu; xs = sl
-        tige(D, xs, 0, ASC)
+        tige(D, xs, -ov, ASC)
         D.anneau(xs - w / 2, -ov, W, XH + ov)
         return W
 
@@ -529,7 +597,9 @@ def fabriquer(P):
     def arche(D, xs, xr):
         rx = (xr - xs) / 2; ry = XH * 0.32
         cy = XH + ov * 0.3 - ey - ry
-        D.trait(arc(xs + rx, cy, rx, ry, 158, -12))     # -12° : l'arc plonge dans le fût, la jonction disparaît
+        # l'arche part de l'intérieur du fût (le bout de la plume y reste caché), finit à 0° et descend droit
+        # dans le fût de droite : à 0° le trait est vertical, il a exactement l'épaisseur du fût, donc aucune marche
+        D.trait([(xs, cy + ry * 0.15)] + arc(xs + rx, cy, rx, ry, 158, 0) + [(xr, cy - ry * 0.6)])
         return cy
 
     @def_("n")
@@ -563,7 +633,7 @@ def fabriquer(P):
         rx = (W - xs) * 0.78; ry = XH * 0.30; cy = XH + ov * 0.3 - ey - ry
         D.trait(arc(xs + rx, cy, rx, ry, 158, 72))
         x, y = pol(xs + rx, cy, rx, ry, 72)
-        goutte(D, x + w * 0.02, y - w * 0.22, w * 0.44)
+        goutte(D, x + w * 0.02, y - w * 0.22, w * 0.44, bout=(x, y))
         return W
 
     @def_("u")
@@ -571,7 +641,8 @@ def fabriquer(P):
         W = 500 * cu; xl, xr = sl, W - sl
         ry = XH * 0.32; cy = -ov + ey + ry
         tige(D, xl, cy, XH)
-        D.trait(arc((xl + xr) / 2, cy, (xr - xl) / 2, ry, 168, 338))
+        # comme l'arche du n, retournée : départ vertical dans le fût de gauche, arrivée cachée dans celui de droite
+        D.trait([(xl, cy + 30)] + arc((xl + xr) / 2, cy, (xr - xl) / 2, ry, 180, 360) + [(xr, cy + 40)])
         tige(D, xr, 0, XH); pied(D, xr, l=w / 2)
         return W
 
@@ -582,7 +653,7 @@ def fabriquer(P):
         montant(D, xs, 0, ASC - ry); pied(D, xs, r=sl * 1.15)
         D.trait(arc(xs + rx, ASC - ey - ry, rx, ry, 192, 40))
         x, y = pol(xs + rx, ASC - ey - ry, rx, ry, 40)
-        goutte(D, x - w * 0.06, y - w * 0.12, w * 0.42)
+        goutte(D, x - w * 0.06, y - w * 0.12, w * 0.42, bout=(x, y))
         D.rect(xs - sl * 1.05, XH - t, xs + sl * 1.25, XH)
         D.chasse = (xs - sl, xs + sl * 1.25)
         return W
@@ -593,7 +664,7 @@ def fabriquer(P):
         yh = XH * 1.20
         montant(D, xs, XH * 0.28, yh)
         D.poly([(xs - w / 2, yh), (xs + w / 2, yh), (xs + w / 2, yh + w * 0.75)])           # pointe en biseau
-        D.trait([(xs, XH * 0.28)] + arc(xs + 80, XH * 0.28, 80, XH * 0.28 - ey + ov, 180, 295)[1:])
+        D.trait([(xs, XH * 0.28 + 40)] + arc(xs + 80, XH * 0.28, 80, XH * 0.28 - ey + ov, 180, 295)[1:])
         D.rect(xs - sl * 1.0, XH - t, xs + sl * 1.2, XH)
         return W
 
@@ -640,8 +711,17 @@ def fabriquer(P):
         W = 470 * cu
         haut, bas = (W - sl, XH), (W * 0.20, -DS * 0.80)
         x_base = haut[0] + (bas[0] - haut[0]) * XH / (XH + DS * 0.80)
-        D.ligne((sl, XH), (x_base, 0), dw * 0.9, 0, XH)
         D.ligne(haut, bas, dt * 1.2, None, XH, ext1=False)
+        # bras épais : coupé le long du bord gauche du bras fin, la pointe du V tombe sur ce bord (pas de bloc)
+        u = (bas[0] - haut[0], bas[1] - haut[1]); L = math.hypot(*u); u = (u[0] / L, u[1] / L)
+        nf = (-u[1] * dt * 0.6, u[0] * dt * 0.6)
+        bords = [(haut[0] + nf[0], haut[1] + nf[1]), (haut[0] - nf[0], haut[1] - nf[1])]
+        bord = min(bords, key=lambda q: q[0] - q[1] * u[0] / u[1])          # le bord le plus à gauche
+        A, B = (sl, XH), (x_base, 0)
+        v = (B[0] - A[0], B[1] - A[1]); L = math.hypot(*v); v = (v[0] / L, v[1] / L)
+        m = (-v[1] * dw * 0.45, v[0] * dw * 0.45)
+        g0, d0 = (A[0] - m[0] - v[0] * 80, A[1] - m[1] - v[1] * 80), (A[0] + m[0] - v[0] * 80, A[1] + m[1] - v[1] * 80)
+        D.poly(coupe_y([g0, d0, inter(d0, v, bord, u), inter(g0, v, bord, u)], None, XH))
         fin = (bas[0] - 52, -DS + 34)
         D.trait([(bas[0] + 6, bas[1] + 10), (bas[0] - 20, -DS + 22), fin], a=dt * 0.6, b=dt * 0.6)
         goutte(D, fin[0], fin[1] + 6, w * 0.38)
@@ -675,17 +755,22 @@ def fabriquer(P):
 
     @def_("AE", 0.3)
     def _(D):
-        """Æ : la jambe fine du A monte jusqu'au fût du E, qui remplace la jambe épaisse."""
+        """Æ : la jambe fine du A monte jusqu'au fût du E, qui remplace la jambe épaisse.
+        La diagonale est coupée net à la hauteur des capitales et la barre du haut part exactement de son bord
+        gauche : plus de corniche qui dépasse."""
         We = 540 * cu
         xg = sl - 6
         xE = xg + 0.36 * H * cu
-        D.ligne((xg, 0), (xE - w * 0.3, H), dt, 0, H)
+        xd = xE - w * 0.3                                                    # axe de la diagonale en haut
+        D.ligne((xg, 0), (xd, H), dt, 0, H)
+        ang = math.atan2(H, xd - xg)
+        gauche_haut = xd - dt / 2 / math.sin(ang)                            # bord gauche de la diagonale à y = H
         pied(D, xg, ep=dt * 1.4, conges=False)
         yb = H * 0.30
-        D.rect(xg + (xE - w * 0.3 - xg) * yb / H, yb - t * 0.42, xE, yb + t * 0.42)
+        D.rect(xg + (xd - xg) * yb / H, yb - t * 0.42, xE, yb + t * 0.42)
         montant(D, xE, 0, H); pied(D, xE, r=w / 2)
         fin = xE + We - sl
-        D.rect(xE - w * 0.3 - dt, H - t, fin * 0.97, H); bec_bas(D, fin * 0.97, H)
+        D.rect(gauche_haut, H - t, fin * 0.97, H); bec_bas(D, fin * 0.97, H)
         D.rect(xE, 0, fin, t); bec_haut(D, fin)
         ym, xm = H * 0.51, xE + (We * 0.80 - sl)
         D.rect(xE, ym - t / 2, xm, ym + t / 2)
@@ -714,7 +799,7 @@ def fabriquer(P):
         D.trait(arc(W / 2, cy, rx, ry, 165, -36) + [(ex + 10, t)])
         D.rect(0, 0, W, t); bec_haut(D, W)
         x, y = pol(W / 2, cy, rx, ry, 165)
-        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.42)
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.42, bout=(x, y))
         return W
 
     @def_("three")
@@ -725,9 +810,9 @@ def fabriquer(P):
         D.trait(arc(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152, -90))
         D.trait(arc(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, 90, -152))
         x, y = pol(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152)
-        goutte(D, x + w * 0.08, y - w * 0.14, w * 0.38)
+        goutte(D, x + w * 0.08, y - w * 0.14, w * 0.38, bout=(x, y))
         x, y = pol(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, -152)
-        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38)
+        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38, bout=(x, y))
         return W
 
     @def_("four", 0.6)
@@ -743,11 +828,11 @@ def fabriquer(P):
         W = 480 * cu; yt = H * 0.60
         rx = W / 2 - ex; ry = (yt - (-ov + ey)) / 2; cy = -ov + ey + ry
         xs, ys = pol(W / 2, cy, rx, ry, 150)                      # le fût s'arrête là où commence la panse : un seul geste
-        D.rect(xs - w * 0.4, H - t, W * 0.90, H)
-        montant(D, xs, ys - 6, H, w * 0.7)
-        D.trait(arc(W / 2, cy, rx, ry, 150, -150))
+        D.rect(xs - w * 0.35, H - t, W * 0.90, H)
+        montant(D, xs, ys + 30, H, w * 0.7)
+        D.trait([(xs, ys + 40)] + arc(W / 2, cy, rx, ry, 150, -150))       # la panse part de l'intérieur du fût
         x, y = pol(W / 2, cy, rx, ry, -150)
-        goutte(D, x + w * 0.04, y + w * 0.1, w * 0.36)
+        goutte(D, x + w * 0.04, y + w * 0.1, w * 0.36, bout=(x, y))
         return W
 
     @def_("six")
@@ -815,17 +900,20 @@ def fabriquer(P):
         W = 420 * cu; ry = H * 0.24; cy = H - ey - ry
         D.trait(arc(W / 2, cy, W / 2 - ex, ry, 165, -80) + [(W / 2 - 4, H * 0.30)])
         x, y = pol(W / 2, cy, W / 2 - ex, ry, 165)
-        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.40)
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.40, bout=(x, y))
         point(D, W / 2 - 4, r_pt); return W
 
     @def_("ampersand")
     def _(D):
-        """Esperluette en un seul trait : pied droit → diagonale → boucle du haut → panse du bas → bras."""
+        """Esperluette en un seul trait : attaque du pied → diagonale → boucle du haut → panse du bas → bras
+        qui remonte vers la droite et finit en goutte (avant : une barre posée en l'air au bout du bras)."""
         W = 660 * cu
         boucle = arc(W * 0.40, H * 0.77, W * 0.15, H * 0.19 - ey, 222, -48)
-        panse_ = arc(W * 0.40, H * 0.29, W * 0.31, H * 0.29 - ey + ov / 2, 128, 352)
-        D.trait([(W * 0.95, ey), (W * 0.84, ey)] + boucle + panse_ + [(W - ex - 6, H * 0.46)])
-        D.rect(W - ex - 6 - sl * 0.7, H * 0.46 - ts / 2, W - ex - 6 + sl * 0.7, H * 0.46 + ts / 2)
+        panse_ = arc(W * 0.40, H * 0.29, W * 0.31, H * 0.29 - ey + ov / 2, 128, 362)
+        bras = spline_c2([panse_[-1], (W * 0.78, H * 0.40), (W * 0.90, H * 0.45)], 12)[1:]   # passe à droite de la diagonale
+        D.trait([(W * 0.97, ey + 26), (W * 0.90, ey), (W * 0.84, ey)] + boucle + panse_ + bras)
+        x, y = bras[-1]
+        goutte(D, x + w * 0.10, y + w * 0.10, w * 0.40, bout=(x, y))
         return W
 
     def coin(D, x):
@@ -1096,23 +1184,23 @@ def fabriquer(P):
 
     @def_("germandbls", 0.5)
     def _(D):
-        """ß : un fût à ascendante, un petit ventre en haut qui revient vers le fût, un grand ventre en bas."""
+        """ß : un ſ qui se replie en s. Le fût monte, passe par-dessus en un petit ventre qui revient à la taille ;
+        un second trait repart de la taille pour le grand ventre du bas et finit en goutte près du fût.
+        Les deux traits sont des splines continues ; à la taille, leur rencontre fait un angle net (comme le 3)."""
         xs = sl + 10
-        ym = XH * 0.56                                                      # la taille : là où les deux ventres se rejoignent
-        Ru, Rl = 200 * cu, 225 * cu                                         # demi-largeurs extérieures des deux ventres
-        xu = xs - w / 2 + Ru + w * 0.35                                     # le ventre du haut part du flanc droit du fût
-        rxu, ryu = Ru - ex, (ASC - ym) / 2 - ey * 0.5
-        yu = ASC - ey - ryu
-        rxl, ryl = Rl - ex, (ym + ov) / 2 - ey * 0.5
-        a_fin, a_deb = -112, 112                                             # fin du haut (revient vers le fût), début du bas
-        jx, jy = pol(xu, yu, rxu, ryu, a_fin)
-        xl = jx - rxl * math.cos(math.radians(a_deb)); yl = jy - ryl * math.sin(math.radians(a_deb))
-        tige(D, xs, 0, ASC - 40); pied(D, xs)
-        D.trait(arc(xu, yu, rxu, ryu, 168, a_fin))                           # le haut : part du fût, passe par-dessus, revient
-        D.trait(arc(xl, yl, rxl, ryl, a_deb, -138))                          # le bas : repart de la taille, fait le ventre
-        x_, y_ = pol(xl, yl, rxl, ryl, -138)
-        goutte(D, x_ + w * 0.05, y_ + w * 0.12, w * 0.36)
-        return xl + rxl + ex + 10
+        yt = ASC * 0.70                                                      # le fût s'arrondit à partir d'ici
+        ym = XH * 0.60                                                       # la taille
+        L = 300 * cu                                                         # largeur des ventres (axe)
+        montant(D, xs, 0, yt); pied(D, xs)
+        haut = spline_c2([(xs, yt - 40), (xs, yt), (xs + L * 0.14, ASC - ey - 30), (xs + L * 0.50, ASC - ey),
+                          (xs + L * 0.86, ASC - ey - 95), (xs + L * 0.70, ym + 75), (xs + L * 0.40, ym)], 20)
+        D.trait(haut)
+        bas = spline_c2([(xs + L * 0.40, ym), (xs + L * 0.80, ym - 50), (xs + L * 1.0, ym * 0.42),
+                         (xs + L * 0.74, ey - ov + 4), (xs + L * 0.46, ey + 22)], 20)
+        D.trait(bas)
+        x_, y_ = bas[-1]
+        goutte(D, x_ + w * 0.02, y_ + w * 0.14, w * 0.36, bout=(x_, y_))
+        return xs + L + ex + 12
 
     @def_("oslash")
     def _(D):

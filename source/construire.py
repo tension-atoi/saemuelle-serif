@@ -14,9 +14,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fontes import FONTES
 from glyphes import fabriquer
 from crenage import paires
+from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.001"
+VERSION = "2.002"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
@@ -228,7 +229,7 @@ def construire(P, sortie):
             font["hmtx"][n] = (font["hmtx"][n][0], getattr(g, "xMin", 0))
     f = TTFont(chemin); caler_marges(f); f.save(chemin)
     f = TTFont(chemin); removeOverlaps(f); caler_marges(f)
-    lisser(f); caler_marges(f)
+    courbes(f); caler_marges(f)
     # --- GSUB : ligatures ; GPOS : crénage mesuré sur les contours (voir crenage.py)
     lettres = {c: ("U" if c.isupper() else "l") for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"}
     for n_ in ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"):

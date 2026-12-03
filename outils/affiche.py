@@ -66,7 +66,7 @@ def paragraphe(x, y, s, chemin, taille, mesure, interligne, couleur=ENCRE):
 MG = 140                                  # marge
 X1 = LARG - MG
 espace(MG, 120, "SÆMUELLE SERIF  —  SPÉCIMEN", 15, ENCRE)
-espace(X1, 120, "VERSION 2.001  ·  SIL OFL 1.1", 15, GRIS, droite=True)
+espace(X1, 120, "VERSION 2.002  ·  SIL OFL 1.1", 15, GRIS, droite=True)
 CORPS = 400                               # le nom remplit exactement la mesure, calé sur l'encre (pas la chasse)
 g0, _, g1, _ = dr.textbbox((0, 0), "Sæmuelle Serif", font=fonte(TITRE, CORPS), anchor="ls")
 CORPS = CORPS * (X1 - MG) / ((g1 - g0) / K)
@@ -85,8 +85,8 @@ for x, s in ((c1, "01  LA FAMILLE"), (c2, "02  LE JEU DE CARACTÈRES"), (c3, "03
 
 # 01 : la famille
 ecrire(c1, yh + 120, "Titre & Texte", TITRE, 100)
-y = paragraphe(c1, yh + 210, "Deux Garaldes à empattements, dessinées en code d'après la plume large tenue à 22°. "
-               "Titre, contrastée, pour les noms et les titres ; Texte, plus ouverte, pour lire.",
+y = paragraphe(c1, yh + 210, "Sæmuelle porte le nom de l'artisane, et lui ressemble : élégante sans raideur, un brin fantasque, "
+               "avec cette part de féerie qui fait d'un bijou un petit conte. Titre pour les noms, Texte pour lire.",
                TEXTE, 26, COL, 40, ENCRE)
 y += 70
 for nom, chemin in (("Titre", TITRE), ("Texte", TEXTE)):
@@ -111,8 +111,9 @@ ecrire(c3, yh + 150, "Aurore", TITRE, 170)
 ecrire(c3, yh + 225, "Alliance, or jaune 18 k  ·  1 250,00 $", TITRE, 38, GRIS)
 y = yh + 330
 for taille, interl in ((28, 43), (21, 32), (16, 24)):
-    y = paragraphe(c3, y, "Chaque pièce naît d'un dessin à la main, puis prend forme à l'établi : l'or est fondu, "
-                   "étiré, façonné. Nous choisissons nos pierres une à une, pour leur éclat autant que pour leur histoire.",
+    y = paragraphe(c3, y, "Des courbes qui s'enroulent comme un sortilège, des gouttes qui perlent au bout des traits, "
+                   "des empattements fins comme un fil d'or : fantasque, féerique, et pourtant toujours élégante, "
+                   "comme les pièces nées de ses mains.",
                    TEXTE, taille, COL, interl)
     y += 40
 
