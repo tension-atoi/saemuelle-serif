@@ -12,7 +12,7 @@ source/construire.py     ← trait → rectangles + octogones → contours (font
         │                    → fusion des chevauchements (skia-pathops)
         ▼
 fonts/FilDor-Regular.ttf   (11 720 octets, 123 glyphes)
-fonts/FilDor-Regular.woff2 (4 492 octets, pour le web)
+fonts/FilDor-Regular.woff2 (4 476 octets, pour le web)
 ```
 
 Reconstruire : `pip install fonttools brotli skia-pathops && python3 source/construire.py`.

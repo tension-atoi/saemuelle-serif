@@ -70,7 +70,7 @@ largeur d'avance 601 · marge gauche 70
 |---|---|
 | **TTF** | SFNT + contours quadratiques (`glyf`), hinting riche ; le standard Windows |
 | **OTF** | SFNT + contours cubiques (`CFF`/`CFF2`) ; Adobe/Microsoft, 1996 ; norme ISO/IEC 14496-22 |
-| **WOFF / WOFF2** | le même SFNT **compressé** (zlib / Brotli) pour le web ; norme W3C. Fil d'Or : 11 720 → 4 492 octets |
+| **WOFF / WOFF2** | le même SFNT **compressé** (zlib / Brotli) pour le web ; norme W3C. Fil d'Or : 11 720 → 4 476 octets |
 | **Polices variables** | une table `fvar` + des deltas (`gvar`) : un fichier, tous les poids |
 | **UFO / .glyphs** | *sources* éditables, pas des polices installables |
 
