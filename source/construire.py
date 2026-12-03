@@ -17,7 +17,7 @@ from crenage import paires
 from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.007"
+VERSION = "2.008"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
@@ -131,7 +131,7 @@ def construire(P, sortie):
             glyphes[nom], largeurs[nom] = contour(polys, m - x0), round(x1 - x0 + 2 * m)
 
     # signes mathématiques : même chasse, centrés (comme dans toute police bien faite)
-    MATH = ("plus", "equal", "less", "greater", "multiply", "divide", "plusminus")
+    MATH = ("plus", "equal", "less", "greater", "multiply", "divide", "plusminus", "logicalnot")
     cible = max(largeurs[n_] for n_ in MATH)
     for n_ in MATH:
         xs_ = [x for p_ in dessins[n_][0] for x, _ in p_]
@@ -144,38 +144,7 @@ def construire(P, sortie):
         polys = p1 + [[(x + dec, y) for x, y in p] for p in p2]
         glyphes[nom], largeurs[nom] = contour(polys, sb), round(dec + W2 + 2 * sb)
 
-    # ligatures f : fi fl ff ffi ffl. Le crochet du f passe au-dessus de la lettre suivante : le i perd son point,
-    # le l se raccorde au crochet, le deuxième f reçoit le premier sur son fût.
-    H, XH, ASC, w, t = P["H"], P["XH"], P["ASC"], P["w"], P["t"]
-
-    def pts(polys):
-        return [p for poly in polys for p in poly]
-
-    def poser(prev, nxt, nom):
-        hx = max(x for x, y in pts(prev) if y > ASC * 0.8)                       # le bout du crochet
-        barre = max(x for x, y in pts(prev) if XH - t * 1.5 <= y <= XH + 1)      # le bout de la barre
-        if nom == "dotlessi":
-            dec = barre - min(x for x, y in pts(nxt)) + 18
-        elif nom == "l":
-            dec = hx - min(x for x, y in pts(nxt) if y > ASC - 60) - 14
-        else:                                                                   # un second f
-            dec = hx - min(x for x, y in pts(nxt) if y > ASC - 120) - 12
-        suite = [[(x + dec, y) for x, y in poly] for poly in nxt]
-        pont = []
-        if nom.startswith("f"):                                                 # barre commune
-            g = min(x for x, y in pts(suite) if XH - t * 1.5 <= y <= XH + 1)
-            pont = [[(barre - 6, XH - t), (barre - 6, XH), (g + 6, XH), (g + 6, XH - t)]]
-        return prev + suite + pont
-
-    # fi et fl sont dessinés d'un tenant dans glyphes.py ; ffi et ffl = un f posé devant eux
-    LIGS = {"f_f": ["f", "f"], "f_f_i": ["f", "f_i"], "f_f_l": ["f", "f_l"]}
-    for nom, parts in LIGS.items():
-        polys = list(dessins[parts[0]][0])
-        for nxt in parts[1:]:
-            polys = poser(polys, dessins[nxt][0], nxt)
-        xa = min(x for x, y in pts(polys)); xb = max(x for x, y in pts(polys))
-        x0 = xa - sb * 0.4                                         # le f commence plus tôt que son dessin (chasse)
-        glyphes[nom], largeurs[nom] = contour(polys, sb * 0.4 - xa + 0), round(xb - xa + 2 * sb * 0.4)
+    # ligatures f (fi fl ff ffi ffl) : dessinées d'un tenant dans glyphes.py, rien à assembler ici
 
     H, XH = P["H"], P["XH"]
     W0 = 0.62 * H
@@ -198,7 +167,8 @@ def construire(P, sortie):
         if len(n) == 1:
             cmap[ord(n)] = n
     cmap.update({0xFB00: "f_f", 0xFB01: "f_i", 0xFB02: "f_l", 0xFB03: "f_f_i", 0xFB04: "f_f_l"})
-    cmap.update({0x20: "space", 0xA0: "space", 0x27: "quotesingle", 0x131: "dotlessi", 0x153: "oe", 0x152: "OE"})
+    cmap.update({0x20: "space", 0xA0: "space", 0x27: "quotesingle", 0x131: "dotlessi", 0x153: "oe", 0x152: "OE",
+                 0xB9: "onesuperior", 0xB2: "twosuperior", 0xB3: "threesuperior"})
 
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(ordre)

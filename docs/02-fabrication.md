@@ -130,6 +130,10 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **`fi` `fl`** dessinées d'un tenant (`glyphes.py`) au lieu d'être collées : dans `fi` la barre du f file jusqu'au i ; dans `fl` le crochet du f passe au-dessus et devient le haut du l. `ffi` et `ffl` posent un f devant.
     - **`'` `"`** : des larmes (tête ronde, pointe fine) au lieu de coins plats. **`*`** : cinq pétales en larme. **`^`** : dessiné comme l'accent du ê (jambe déliée, jambe pleine).
     - **`W`** : pleins allégés (il paraissait penché). **`Q`** : queue raccourcie.
+29. **Latin-1 complet et ligatures f d'un tenant (v2.008).**
+    - **Toutes les ligatures f** (`fi fl ff ffi ffl`) sont dessinées dans `glyphes.py` ; `construire.py` n'assemble plus rien. Quand un f est suivi d'un fût (`ff`, `fl`), son crochet devient une **arche**, la même que celle du `n` : à 0° le trait est vertical et a l'épaisseur du fût, d'où un raccord sans cran (avant, la goutte du premier f heurtait le second, et le `fl` gardait un petit cran en Texte).
+    - **`£`** : la base part d'une goutte à gauche et ondule jusqu'à la droite.
+    - **Latin-1 complet** : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ`. Le trait d'union conditionnel (U+00AD) reste volontairement absent : invisible, il est géré par les logiciels eux-mêmes, et Font Bakery déconseille de le dessiner. Exposants, ordinaux et fractions réutilisent les chiffres et les lettres à l'échelle (`reprendre()`) ; `¢ ¥ µ Ð` partent de `c Y u D` ; `Þ þ ð ¶ ¤` sont dessinés.
 
 ## Le nom : Sæmuelle Serif
 
@@ -150,8 +154,8 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 
 - **Crénage optique, pas manuel** : aucune paire n'a été corrigée à la main ; des cas particuliers (`Th`, `Ty` en italique, chiffres proportionnels) mériteraient un coup d'œil humain.
 - **Chiffres tous de même chasse ?** Non : ils sont proportionnels, pas tabulaires (un `1` est plus étroit). Une fonction `tnum` est une suite possible.
-- **Ligatures limitées à f** : `fi fl ff ffi ffl` (`fi` et `fl` dessinées d'un tenant, `ff ffi ffl` assemblées). Pas de `ct`, `st` ni de `Th`.
+- **Ligatures limitées à f** : `fi fl ff ffi ffl`, toutes dessinées d'un tenant. Pas de `ct`, `st` ni de `Th`.
 - **Un seul style** chacune : pas d'italique ni de gras.
-- Couverture : les lettres accentuées du Latin-1 (français, espagnol, allemand, portugais, scandinave de base), `œ Œ æ Æ ß ø Ø`, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | \\ ~ ^ ° × ÷ … ‘ “ ” ‚ „ ‹ › ¡ ¿ © ® £ § ±`). Manquent encore dans le Latin-1 : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ` ; hors Latin-1 : polonais, tchèque, turc, grec, cyrillique, flèches.
+- Couverture : **Latin-1 complet** (tous les caractères de U+0020 à U+00FF, sauf le trait d'union conditionnel, invisible), plus `œ Œ ı`, les guillemets et tirets typographiques, `… € ‹ › ‚ „` et les ligatures f. Manquent : polonais, tchèque, turc et autres langues d'Europe centrale, grec, cyrillique, flèches ; exposants et fractions au-delà de ¹ ² ³ ¼ ½ ¾.
 - Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`, police par police) : 0 échec ; au plus 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin fait de traits de plume fusionnés).
 - **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.

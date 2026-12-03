@@ -5,7 +5,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 ttf, out, titre = sys.argv[1:4]
 rangs = ["ABCDEFGHIJKLM","NOPQRSTUVWXYZ","abcdefghijklm","nopqrstuvwxyz",
-         "0123456789&@ß","ÆæŒœØøÇçÉèêëñ","fifl.,;:!?¡¿'\"","«»‹›“”‘’()[]{}","-–—/\\|*#%+=<>","~^°×÷…_$€£©®§±"]
+         "0123456789&@ß","ÆæŒœØøÇçÉèêëñ","fifl.,;:!?¡¿'\"","«»‹›“”‘’()[]{}","-–—/\\|*#%+=<>","~^°×÷…_$€£©®§±","¢¤¥¦ª¬¯µ¶¹²³º","¼½¾ÐðÞþ\uFB00\uFB03\uFB04"]
 C, T = 220, 150
 f = ImageFont.truetype(ttf, T, layout_engine=ImageFont.Layout.RAQM)
 pe = ImageFont.truetype(ttf, 30)

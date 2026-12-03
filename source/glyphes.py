@@ -1318,38 +1318,69 @@ def fabriquer(P):
         p_, W_, _, _ = G["O"]()
         D.polys += p_; D.ligne((-14, -26), (W_ + 14, H + 26), dt * 1.2, -30, H + 30, ext0=False, ext1=False); return W_
 
-    # ---- LIGATURES fi, fl dessinées d'un tenant (construire.py s'en sert telles quelles) ------------------------
-    def demi_f(D, xs):
-        rx, ry = 120, 95
-        montant(D, xs, 0, ASC - ry); pied(D, xs, r=sl * 1.15)
-        return rx, ry
+    # ---- LIGATURES f dessinées d'un tenant : fi fl ff ffi ffl (construire.py s'en sert telles quelles) ----------
+    FRX, FRY = 120, 95                              # crochet du f (comme le « f » seul)
+    PAS_F = 268 * cu                                # écart entre deux fûts liés
+
+    def corps_f(D, xs):
+        """Un f ordinaire, sans barre : fût, pied, crochet fini en goutte."""
+        montant(D, xs, 0, ASC - FRY); pied(D, xs, r=sl * 1.15)
+        D.trait(arc(xs + FRX, ASC - ey - FRY, FRX, FRY, 192, 54))
+        goutte_arc(D, xs + FRX, ASC - ey - FRY, FRX, FRY, 40, 1, w * 0.40, k=0.15)
+
+    def corps_f_lie(D, xs, xn):
+        """Un f dont le crochet ne s'arrête pas : il devient une arche (comme celle du n) qui descend dans le fût
+        suivant (en xn). À 0° le trait est vertical et a l'épaisseur d'un fût : aucun cran au raccord."""
+        rx = (xn - xs) / 2; cy = ASC - ey - FRY
+        montant(D, xs, 0, cy + FRY * 0.2); pied(D, xs, r=sl * 1.15)
+        D.trait(arc(xs + rx, cy, rx, FRY, 192, 0) + [(xn, cy - FRY * 0.8)])
+        return cy
+
+    def barre_f(D, x0, x1):
+        D.rect(x0 - sl * 1.05, XH - t, x1, XH)
+
+    def fut_i(D, xi):
+        montant(D, xi, 0, XH); pied(D, xi)
+        D.poly([(xi - w / 2, XH - t), (xi - w / 2, XH), (xi + w / 2, XH + 16), (xi + w / 2, XH - t)])   # haut en léger biseau
+
+    def fut_l(D, xl, cy):
+        montant(D, xl, 0, cy); pied(D, xl)
 
     @def_("f_i", 0.4)
     def _(D):
-        """fi : la barre du f file jusqu'au fût du i, dont la tête en biseau naît dans la barre ;
-        la goutte du f tient lieu de point."""
-        xs = sl + 10; rx, ry = demi_f(D, xs)
-        D.trait(arc(xs + rx, ASC - ey - ry, rx, ry, 192, 54))
-        goutte_arc(D, xs + rx, ASC - ey - ry, rx, ry, 40, 1, w * 0.40, k=0.15)
-        xi = xs + 262 * cu
-        D.rect(xs - sl * 1.05, XH - t, xi, XH)
-        montant(D, xi, 0, XH); pied(D, xi)
-        D.poly([(xi - w / 2, XH - t), (xi - w / 2, XH), (xi + w / 2, XH + 16), (xi + w / 2, XH - t)])   # haut du i en léger biseau
+        """fi : la barre du f file jusqu'au fût du i ; la goutte du f tient lieu de point."""
+        xs = sl + 10; xi = xs + 262 * cu
+        corps_f(D, xs); barre_f(D, xs, xi); fut_i(D, xi)
         D.chasse = (xs - sl, xi + sl)
         return xi + sl
 
     @def_("f_l", 0.4)
     def _(D):
-        """fl : le crochet du f ne s'arrête plus en goutte devant le l : il passe au-dessus et devient le haut du l."""
-        xs = sl + 10; rx, ry = demi_f(D, xs)
-        cx, cy = xs + rx, ASC - ey - ry
-        xl = xs + 268 * cu
-        crochet = arc(cx, cy, rx, ry, 192, 96)
-        pont = spline_c2([pol(cx, cy, rx, ry, 104), pol(cx, cy, rx, ry, 96), pol(cx, cy, rx, ry, 88),
-                          (xl - 34, ASC - ey - 30), (xl, ASC - ey - 84), (xl, ASC - ey - 130)], 10)[13:]
-        D.trait(crochet + pont)
-        montant(D, xl, 0, ASC - ey - 110); pied(D, xl)
-        D.rect(xs - sl * 1.05, XH - t, xs + sl * 1.25, XH)
+        """fl : le crochet du f passe au-dessus et devient le haut du l."""
+        xs = sl + 10; xl = xs + PAS_F
+        fut_l(D, xl, corps_f_lie(D, xs, xl)); barre_f(D, xs, xs + sl * 1.25)
+        D.chasse = (xs - sl, xl + sl)
+        return xl + sl
+
+    @def_("f_f", 0.4)
+    def _(D):
+        """ff : le crochet du premier f descend dans le fût du second ; une seule barre."""
+        xs = sl + 10; x2 = xs + PAS_F
+        corps_f_lie(D, xs, x2); corps_f(D, x2); barre_f(D, xs, x2 + sl * 1.25)
+        D.chasse = (xs - sl, x2 + sl * 1.25)
+        return x2 + sl * 1.25
+
+    @def_("f_f_i", 0.4)
+    def _(D):
+        xs = sl + 10; x2 = xs + PAS_F; xi = x2 + 262 * cu
+        corps_f_lie(D, xs, x2); corps_f(D, x2); barre_f(D, xs, xi); fut_i(D, xi)
+        D.chasse = (xs - sl, xi + sl)
+        return xi + sl
+
+    @def_("f_f_l", 0.4)
+    def _(D):
+        xs = sl + 10; x2 = xs + PAS_F; xl = x2 + PAS_F
+        corps_f_lie(D, xs, x2); fut_l(D, xl, corps_f_lie(D, x2, xl)); barre_f(D, xs, x2 + sl * 1.25)
         D.chasse = (xs - sl, xl + sl)
         return xl + sl
 
@@ -1395,11 +1426,13 @@ def fabriquer(P):
         cx, cy, rx, ry = W * 0.56, H * 0.72, W * 0.25, H * 0.28 - ey
         haut = arc(cx, cy, rx, ry, 30, 180)
         fut = spline_c2([pol(cx, cy, rx, ry, 170), pol(cx, cy, rx, ry, 180), (cx - rx + 4, H * 0.40),
-                         (W * 0.30, H * 0.16), (W * 0.17, ey + 14)], 12)[13:]
+                         (W * 0.29, H * 0.15), (W * 0.22, ey + 18)], 12)[13:]
         D.trait(haut + fut)
         goutte_arc(D, cx, cy, rx, ry, 16, 1, w * 0.40, k=0.15)
-        base = spline_c2([(W * 0.02, ey + 50), (W * 0.12, ey + 10), (W * 0.30, ey + 34), (W * 0.62, ey + 2), (W * 0.94, ey + 18)], 12)
-        trait_coupe(D, base, ymin=0)
+        # base : part d'une petite goutte à gauche, passe sous le pied du fût, ondule et finit relevée à droite
+        base = spline_c2([(W * 0.03, ey + 34), (W * 0.12, ey + 8), (W * 0.24, ey + 16), (W * 0.40, ey + 26),
+                          (W * 0.62, ey + 4), (W * 0.93, ey + 22)], 12)
+        trait_goutte(D, base[::-1], w * 0.30, m=6, dx=-w * 0.04, dy=w * 0.06)
         D.rect(W * 0.06, H * 0.46 - t * 0.5, W * 0.62, H * 0.46 + t * 0.5)
         return W
 
@@ -1421,6 +1454,154 @@ def fabriquer(P):
         D.rect(40, yp - t * 0.5, W - 40, yp + t * 0.5)
         D.rect(W / 2 - t * 0.55, yp - r, W / 2 + t * 0.55, yp + r)
         D.rect(40, yp - r - 70 - t * 0.5, W - 40, yp - r - 70 + t * 0.5)
+        return W
+
+    # ---- COMPLÉMENTS DU LATIN-1 (2.008) ----------------------------------------------------------------------
+    def reprendre(D, nom, s_=1.0, dx=0.0, dy=0.0):
+        """Recopie le dessin d'un autre glyphe, mis à l'échelle s_ et décalé : pour les exposants, ordinaux, fractions."""
+        polys, W_, _, ch = G[nom]()
+        x0 = ch[0] if ch else 0
+        D.polys += [[((x - x0) * s_ + dx, y * s_ + dy) for x, y in p_] for p_ in polys]
+        return ((ch[1] - ch[0]) if ch else W_) * s_
+
+    SUP = 0.60                                        # taille des exposants et des chiffres de fraction
+
+    def exposant(D, nom, dx=0.0):
+        return reprendre(D, nom, SUP, dx, H - SUP * H)
+
+    @def_("onesuperior")
+    def _(D):
+        return exposant(D, "one")
+
+    @def_("twosuperior")
+    def _(D):
+        return exposant(D, "two")
+
+    @def_("threesuperior")
+    def _(D):
+        return exposant(D, "three")
+
+    def fraction(D, haut, bas):
+        wn = reprendre(D, haut, 0.5, 0, H * 0.5)
+        D.ligne((wn - 30, 0), (wn + 150, H), dt * 1.1, 0, H)
+        wd = reprendre(D, bas, 0.5, wn + 100, 0)
+        return wn + 100 + wd
+
+    @def_("onehalf")
+    def _(D):
+        return fraction(D, "one", "two")
+
+    @def_("onequarter")
+    def _(D):
+        return fraction(D, "one", "four")
+
+    @def_("threequarters")
+    def _(D):
+        return fraction(D, "three", "four")
+
+    def ordinal(D, nom):
+        s_ = 0.62
+        W_ = reprendre(D, nom, s_, 0, H - (XH + ov) * s_)
+        yb = H - (XH + ov) * s_ - 70
+        D.rect(0, yb, W_, yb + t * 0.9)
+        return W_
+
+    @def_("ordfeminine")
+    def _(D):
+        return ordinal(D, "a")
+
+    @def_("ordmasculine")
+    def _(D):
+        return ordinal(D, "o")
+
+    @def_("cent")
+    def _(D):
+        W = reprendre(D, "c")
+        D.ligne((W * 0.47, -110), (W * 0.55, XH + 110), max(t * 0.9, 14), ext0=False, ext1=False)
+        return W
+
+    @def_("yen")
+    def _(D):
+        W = reprendre(D, "Y")
+        for y in (H * 0.20, H * 0.36):
+            D.rect(W * 0.20, y - t * 0.45, W * 0.80, y + t * 0.45)
+        return W
+
+    @def_("currency")
+    def _(D):
+        W = 480 * cu; cx, cy = W / 2, YC; r = W * 0.27
+        D.trait(arc(cx, cy, r, r, 0, 360), a=fin_t * 1.2, b=fin_t * 1.2, n=14)
+        for a_ in (45, 135, 225, 315):
+            u = math.radians(a_)
+            D.ligne((cx + math.cos(u) * r, cy + math.sin(u) * r), (cx + math.cos(u) * (r + 85), cy + math.sin(u) * (r + 85)),
+                    fin_t * 2.2, ext0=False, ext1=False)
+        return W
+
+    @def_("brokenbar")
+    def _(D):
+        D.rect(0, -170, t * 1.1, YC - 70); D.rect(0, YC + 70, t * 1.1, H + 40); return t * 1.1
+
+    @def_("logicalnot")
+    def _(D):
+        W = 440 * cu; y = YC + 40
+        D.rect(40, y - t * 0.5, W - 40, y + t * 0.5)
+        D.rect(W - 40 - t * 1.1, y - 150, W - 40, y + t * 0.5)
+        return W
+
+    @def_("macron")
+    def _(D):
+        W = 400 * cu; D.rect(50, H + 40, W - 50, H + 40 + t * 1.1); return W
+
+    @def_("mu")
+    def _(D):
+        W = reprendre(D, "u")
+        D.rect(sl - w / 2, -DS, sl + w / 2, XH * 0.40)          # µ : le fût gauche du u descend
+        return W
+
+    @def_("paragraph")
+    def _(D):
+        """¶ : un ventre plein à gauche, deux fûts jusqu'à la ligne de base."""
+        W = 560 * cu; x1, x2 = W * 0.56, W * 0.86; e1, e2 = w * 0.85, t * 1.4
+        cy, ry, rx = H * 0.70, H * 0.30, x1 - W * 0.06
+        D.poly([(x1, H)] + [pol(x1, cy, rx, ry, a_) for a_ in range(90, 271, 6)] + [(x1, H - 2 * ry)])
+        D.rect(x1 - e1 / 2, 0, x1 + e1 / 2, H)
+        D.rect(x2 - e2 / 2, 0, x2 + e2 / 2, H)
+        D.rect(x1, H - t, x2 + e2 / 2, H)
+        return W
+
+    @def_("Eth")
+    def _(D):
+        W = reprendre(D, "D")
+        D.rect(sl - sl * 0.95, H * 0.47 - t * 0.5, sl + W * 0.30, H * 0.47 + t * 0.5)
+        return W
+
+    @def_("Thorn")
+    def _(D):
+        W = 560 * cu; xs = sl
+        montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H)
+        panse(D, xs, H * 0.80, H * 0.20, W)
+        return W
+
+    @def_("thorn")
+    def _(D):
+        W = 490 * cu; xs = sl
+        tige(D, xs, -DS, ASC)
+        D.rect(xs - sl, -DS, xs + sl, -DS + ts)
+        conge(D, xs - w / 2, -DS + ts, -1, 1); conge(D, xs + w / 2, -DS + ts, 1, 1)
+        D.anneau(xs - w / 2, -ov, W, XH + ov)
+        return W
+
+    @def_("eth")
+    def _(D):
+        """ð : une panse ronde dont le flanc droit remonte en crosse vers la gauche, barrée."""
+        W = 470 * cu
+        D.anneau(0, -ov, W, XH * 0.96 + ov)
+        cx, cy, rx, ry = W / 2, XH * 0.48, W / 2 - ex, XH * 0.48 + ov - ey
+        # crosse : part tangente au flanc droit de la panse, monte et se replie vers la gauche, finie en goutte
+        crosse = spline_c2([pol(cx, cy, rx, ry, -15), pol(cx, cy, rx, ry, 0), pol(cx, cy, rx, ry, 15),
+                            (W * 0.86, XH * 1.02), (W * 0.68, ASC * 0.86), (W * 0.34, ASC - ey - 6)], 12)[24:]
+        D.trait(crosse)                                                      # bout net, coupé par la plume
+        D.ligne((W * 0.38, ASC * 0.66), (W * 0.88, ASC * 0.82), max(t * 1.0, 15), ext0=False, ext1=False)
         return W
 
     # ---- ACCENTS (centrés sur x = 0, posés SUR la ligne y = 0 ; construire.py les monte au-dessus de la lettre) ----

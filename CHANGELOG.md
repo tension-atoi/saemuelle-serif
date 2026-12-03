@@ -2,6 +2,11 @@
 
 Chaque version est publiée comme *release* GitHub (zip : `.ttf`, `.woff2`, `OFL.txt`, `README.md`). Le détail de chaque correction, avec le pourquoi, est dans le [journal de fabrication](docs/02-fabrication.md).
 
+## 2.008
+- **Latin-1 complet** : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ` (214 glyphes).
+- **Ligatures `ff ffi ffl`** dessinées d'un tenant : le crochet du premier f devient une arche qui descend dans le fût suivant (plus de goutte qui heurte le second f).
+- **`fl`** : plus de cran au raccord en Texte. **`£`** : base refaite, partant d'une goutte.
+
 ## 2.007
 - **Nouveaux signes** : `© ® £ § ±`.
 - **Ligatures `fi` et `fl`** dessinées d'un seul tenant (la barre du f file jusqu'au i ; le crochet du f devient le haut du l).
