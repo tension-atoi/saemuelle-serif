@@ -69,20 +69,8 @@ Pour modifier le dessin : les **paramètres** (épaisseurs, contraste, empatteme
 
 [SIL Open Font License 1.1](OFL.txt), avec les **noms réservés** « Sæmuelle » et « Saemuelle » : chacun peut utiliser, modifier et redistribuer ces polices, mais une version modifiée doit porter un autre nom. Le code de `source/` et `outils/` est publié sous la même licence tant qu'aucune licence logicielle distincte n'est choisie.
 
-## Sortir ce dossier vers son propre dépôt (avec son historique)
+## Historique
 
-Ce projet est né dans un autre dépôt. Pour lui donner le sien : crée d'abord un dépôt **vide** sur GitHub (ex. `saemuelle-serif`), puis :
+Ce projet est né comme exercice dans un autre dépôt, puis en a été extrait avec son historique complet (`git subtree split`) : les commits remontent à la toute première exploration du format (étude d'Italiana) et au premier essai facetté.
 
-```bash
-git clone --branch claude/relaxed-hawking-59bvbe https://github.com/tension-atoi/spjoaillerie-production.git extraction
-```
-
-```bash
-cd extraction && git subtree split --prefix=police-libre -b saemuelle-serif
-```
-
-```bash
-git push https://github.com/TON-COMPTE/saemuelle-serif.git saemuelle-serif:main
-```
-
-`git subtree split` réécrit l'historique pour ne garder que ce dossier, qui devient la racine du nouveau dépôt.
+© 2026 SP Joaillerie.

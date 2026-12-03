@@ -46,7 +46,7 @@ fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regula
 
 ## Ce que l'œil a corrigé (journal de mise au point)
 
-Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond ; 12 à 15 : reprises de G, K, k, R, 5 et des accents ; 16 à 20 : dernière passe.)
+Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond ; 12 à 15 : reprises de G, K, k, R, 5 et des accents ; 16 à 21 : dernière passe.)
 
 1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait : avec un plein épais, l'empattement ne débordait presque pas. Il est maintenant mesuré depuis le *bord* (`se`).
 2. **Trous après `t` et `f`.** Les largeurs étaient fixées à la main. Elles sont maintenant **calculées sur le dessin réel** (boîte englobante + marges).
@@ -93,6 +93,7 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
 18. **Crénage étendu.** Pour la ponctuation, comparer des silhouettes entières ne marche pas : une virgule n'occupe que ses lignes du bas. On ne mesure donc que **les lignes où le signe a de l'encre**, contre le même signe posé près d'un `H` (ou d'un `n`) : `T.` et `V,` se resserrent (la virgule est sous le bras du `T`), `H.` ne bouge pas. Les chiffres se crénent comme des capitales. Au total environ 4 200 paires de base.
 19. **De vraies courbes.** Les contours étaient des polygones à pas de 6°. La fonction `lisser()` reclasse chaque sommet : **coin** si le virage dépasse 26° ou si un segment voisin est long (> 50 : bords droits, empattements), **point de contrôle** sinon. TrueType place alors lui-même le point de la courbe au milieu de chaque paire de points de contrôle : c'est une B-spline quadratique, sans ajouter un seul point. Rendu vérifié sur `S æ Q g é & @` : plus aucune facette ; les coins restent francs.
 20. **Ce que disent OTS et Font Bakery**, corrigé : OS/2 en version 4, `fsSelection` (Regular + USE_TYPO_METRICS), `ulCodePageRange1` (Latin 1), `head.fontRevision` aligné sur la version du nom, noms Mac supprimés (platform 1, inutiles), tables `gasp` et `prep`, table `GDEF` avec classes de glyphes et **positions du curseur dans les ligatures** (cliquer au milieu d'un `ffi` place le curseur entre `f` et `f`, pas devant ou derrière).
+21. **`ß` et `@` repris.** Le `ß` était étroit et son ventre du haut bouché par l'épaisseur de la plume : les deux ventres sont maintenant dimensionnés par leur largeur *extérieure* (le haut plus petit que le bas, comme il se doit), et la goutte du bas s'écarte du fût. Le petit « a » du `@` est tracé à la plume de la police (au lieu d'un trait fin), avec une vraie tige, et sa queue rejoint le grand cercle.
 
 ## Le nom : Sæmuelle Serif
 

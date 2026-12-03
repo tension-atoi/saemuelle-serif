@@ -1030,13 +1030,16 @@ def fabriquer(P):
 
     @def_("at")
     def _(D):
-        W = 820 * cu; cx, cy = W / 2, H * 0.40
-        rx, ry = W / 2 - ex, (H * 0.52) - ey
-        D.trait(arc(cx, cy, rx, ry, -22, 300))                                     # grand cercle ouvert en bas à droite
-        ri = H * 0.21
-        D.trait(arc(cx - 20, cy - 10, ri * 1.05, ri, 0, 360), a=fin_t, b=fin_t, n=14)   # le petit rond (le a)
-        D.rect(cx - 20 + ri * 1.05 - fin_t * 0.9, cy - 10 - ri * 0.95, cx - 20 + ri * 1.05 + fin_t * 0.9, cy + ri * 1.2)  # sa tige
-        D.trait([(cx - 20 + ri * 1.05, cy - 10 - ri * 0.95), (cx + rx * 0.62, cy - ry * 0.52), (cx + rx * 0.92, cy - ry * 0.5)], a=fin_t, b=fin_t, n=12)   # sa queue rejoint le grand cercle
+        W = 840 * cu; cx, cy = W / 2, H * 0.40
+        rx, ry = W / 2 - ex, (H * 0.53) - ey
+        D.trait(arc(cx, cy, rx, ry, -24, 300))                              # grand cercle, ouvert en bas à droite
+        ri = H * 0.20; ca = cx - 18
+        D.trait(arc(ca, cy, ri * 1.02, ri, 90, 450))                         # le petit « a » : un rond à la plume
+        xt = ca + ri * 1.02                                                  # sa tige, au bord droit du rond
+        montant(D, xt, cy - ri - ey * 0.3, cy + ri + ey, w * 0.8)
+        xe, ye = pol(cx, cy, rx, ry, -24)
+        D.trait([(xt, cy - ri), (xt + 30, cy - ri - 34), (xt + 95, cy - ri - 40), (xe - 30, ye - 6), (xe, ye)],
+                a=max(w * 0.3, 16), b=max(w * 0.3, 16), n=12)                # la queue rejoint le grand cercle
         return W
 
     @def_("ellipsis")
@@ -1093,20 +1096,23 @@ def fabriquer(P):
 
     @def_("germandbls", 0.5)
     def _(D):
+        """ß : un fût à ascendante, un petit ventre en haut qui revient vers le fût, un grand ventre en bas."""
         xs = sl + 10
-        ym = XH * 0.54                                                      # là où les deux ventres se rejoignent
-        rxu, ryu = 190 - ex, (ASC - ym) / 2 - ey
-        xu, yu = xs + 190, ASC - ey - ryu
-        rxl, ryl = 175 - ex, (ym + ov) / 2 - ey
-        a_fin, a_deb = -78, 104                                              # fin du haut, début du bas
+        ym = XH * 0.56                                                      # la taille : là où les deux ventres se rejoignent
+        Ru, Rl = 200 * cu, 225 * cu                                         # demi-largeurs extérieures des deux ventres
+        xu = xs - w / 2 + Ru + w * 0.35                                     # le ventre du haut part du flanc droit du fût
+        rxu, ryu = Ru - ex, (ASC - ym) / 2 - ey * 0.5
+        yu = ASC - ey - ryu
+        rxl, ryl = Rl - ex, (ym + ov) / 2 - ey * 0.5
+        a_fin, a_deb = -112, 112                                             # fin du haut (revient vers le fût), début du bas
         jx, jy = pol(xu, yu, rxu, ryu, a_fin)
         xl = jx - rxl * math.cos(math.radians(a_deb)); yl = jy - ryl * math.sin(math.radians(a_deb))
-        tige(D, xs, 0, ASC); pied(D, xs)
-        D.trait(arc(xu, yu, rxu, ryu, 180, a_fin))                           # le haut : part du fût et redescend
-        D.trait(arc(xl, yl, rxl, ryl, a_deb, -165))                          # le bas : repart du milieu, fait le ventre
-        ex_, ey_ = pol(xl, yl, rxl, ryl, -165)
-        goutte(D, ex_ + 4, ey_ + w * 0.1, w * 0.38)
-        return xs + 360
+        tige(D, xs, 0, ASC - 40); pied(D, xs)
+        D.trait(arc(xu, yu, rxu, ryu, 168, a_fin))                           # le haut : part du fût, passe par-dessus, revient
+        D.trait(arc(xl, yl, rxl, ryl, a_deb, -138))                          # le bas : repart de la taille, fait le ventre
+        x_, y_ = pol(xl, yl, rxl, ryl, -138)
+        goutte(D, x_ + w * 0.05, y_ + w * 0.12, w * 0.36)
+        return xl + rxl + ex + 10
 
     @def_("oslash")
     def _(D):

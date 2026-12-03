@@ -17,7 +17,7 @@ from crenage import paires
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
 VERSION = "2.000"
-COPYRIGHT = 'Copyright 2026 Les auteurs de Sæmuelle Serif, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
+COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
 ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla", "tilde", "ring"}
@@ -197,6 +197,7 @@ def construire(P, sortie):
         "uniqueFontIdentifier": f"{VERSION};{P['ps']}", "fullName": P["nom"], "version": f"Version {VERSION}",
         "psName": P["ps"], "licenseDescription": LICENCE, "licenseInfoURL": "https://openfontlicense.org",
         "description": "Police à empattements dessinée en code (plume large). Licence OFL 1.1.",
+        "manufacturer": "SP Joaillerie", "designer": "SP Joaillerie",
     }, mac=False)
     fb.setupOS2(version=4, sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
                 sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400,

@@ -24,7 +24,7 @@ Disséquer Italiana est donc légitime. Cela apprend le format, pas à contourne
 La police porte le nom de la marque. L'OFL permet à quiconque de la modifier et de la redistribuer. **Sans précaution**, quelqu'un pourrait diffuser une « Sæmuelle Serif » altérée.
 
 D'où la clause de **nom réservé**, inscrite dans `OFL.txt` et dans le copyright de chaque fichier :
-`Copyright 2026 Les auteurs de Sæmuelle Serif, with Reserved Font Names "Sæmuelle" and "Saemuelle".`
+`Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".`
 
 - **Utiliser** la police telle quelle, même dans un produit commercial : permis, sous son nom.
 - **La modifier et la redistribuer** : permis, mais **sous un autre nom** (condition 3 de l'OFL).
@@ -32,8 +32,8 @@ D'où la clause de **nom réservé**, inscrite dans `OFL.txt` et dans le copyrig
 
 ## Ce qu'il faut régler avant de publier
 
-- [ ] Sortir le dossier `police-libre/` du dépôt de la bijouterie vers un dépôt dédié (voir le README pour la commande).
-- [ ] Remplacer « Les auteurs de Sæmuelle Serif » (`OFL.txt` et `COPYRIGHT` dans `source/construire.py`) par le vrai titulaire du droit d'auteur.
-- [ ] Vérifier que « Sæmuelle » / « Saemuelle » ne heurte pas une marque déjà déposée (recherche de marques CA/EU/US).
+- [x] Sortir le projet du dépôt de la bijouterie vers un dépôt dédié, avec son historique (`git subtree split`).
+- [x] Titulaire du droit d'auteur : **SP Joaillerie** (`OFL.txt`, `COPYRIGHT` dans `source/construire.py`, table `name` n° 0, 8 et 9). Le nom commercial peut être remplacé par la raison sociale exacte : modifier ces deux endroits et reconstruire.
+- [ ] Vérifier que « Sæmuelle » / « Saemuelle » ne heurte pas une marque déjà déposée, au minimum dans la classe 9 (logiciels, polices) : base de données des marques de l'**OPIC** (Canada), **eSearch plus** de l'EUIPO, **Trademark Search** de l'USPTO. Ce n'est pas un avis juridique.
 - [x] **Noms réservés déclarés** : « Sæmuelle » et « Saemuelle » (les deux graphies, pour éviter un contournement par l'orthographe ASCII).
 - [ ] Conserver `etude/Italiana-OFL.txt` à côté d'`Italiana-Regular.ttf` (obligation OFL de redistribuer la licence).
