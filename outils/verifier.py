@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Contrôles de base d'une police. Usage : verifier.py police.ttf   (code de sortie 1 si échec)"""
+import sys
+from fontTools.ttLib import TTFont
+
+f = TTFont(sys.argv[1]); cm = f.getBestCmap(); echecs = []
+def test(ok, msg):
+    print(("  OK   " if ok else "  ÉCHEC ") + msg)
+    if not ok: echecs.append(msg)
+
+TEXTE = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"-()/$€«»—–’"
+         "àâäéèêëîïôöùûüÿçÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇœŒ ")
+manque = sorted({c for c in TEXTE if ord(c) not in cm})
+test(not manque, f"tous les caractères du jeu de base sont couverts {('— manque : ' + ''.join(manque)) if manque else ''}")
+test(f.getGlyphOrder()[0] == ".notdef", "le glyphe 0 est .notdef")
+test(f["OS/2"].fsType == 0, "fsType = 0 (embarquement libre)")
+test(f["head"].magicNumber == 0x5F0F3CF5, "nombre magique de 'head'")
+test(f["head"].unitsPerEm == 1000, "unitsPerEm = 1000")
+n = {r.nameID: str(r) for r in f["name"].names if r.platformID == 3}
+test(all(i in n for i in (0, 1, 2, 4, 5, 6, 13, 14)), "table name : copyright, famille, style, nom complet, version, PS, licence (texte + URL)")
+test("Open Font License" in n.get(13, ""), "la licence OFL est écrite dans le fichier")
+g = f["glyf"]
+vides = [x for x in f.getGlyphOrder() if x not in ("space",) and g[x].numberOfContours == 0]
+test(not vides, f"chaque glyphe (hors espace) a un dessin {vides if vides else ''}")
+faux = []
+for x in f.getGlyphOrder():
+    gl = g[x]; gl.recalcBounds(g)
+    if hasattr(gl, "xMin") and f["hmtx"][x][1] != gl.xMin: faux.append(x)
+test(not faux, f"marge gauche (hmtx) = xMin pour tous les glyphes {faux[:5] if faux else ''}")
+test(all(f["hmtx"][x][0] > 0 for x in f.getGlyphOrder()), "toutes les largeurs d'avance sont > 0")
+sys.exit(1 if echecs else 0)
