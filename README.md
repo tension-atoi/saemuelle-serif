@@ -39,7 +39,7 @@ python3 outils/duo.py fonts docs/duo.png          # spécimen en situation
 python3 outils/affiche.py fonts docs/affiche.png  # affiche : toute la famille en une image
 ```
 
-Contrôles externes (facultatifs) : `pip install opentype-sanitizer fontbakery`, puis `python3 -m ots fonts/SaemuelleSerifTitre-Regular.ttf` et `fontbakery check-universal fonts/*.ttf`.
+Contrôles externes (facultatifs) : `pip install opentype-sanitizer fontbakery`, puis `python3 -m ots fonts/SaemuelleSerifTitre-Regular.ttf` et `fontbakery check-universal` sur chaque `.ttf` séparément (ensemble, Font Bakery les prend pour une seule famille et signale deux noms différents).
 
 ## Le nom
 
