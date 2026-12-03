@@ -1,42 +1,70 @@
-# 2. Fabrication de « Fil d'Or »
+# 2. Fabrication de « Fil d'Or » : deux polices, une seule recette
 
-Fil d'Or est une police **monoligne** (trait d'épaisseur constante, 70/1000 em) dont les extrémités et les angles sont **taillés en octogone**, comme une pierre facettée. Elle a été dessinée **en code** : aucun éditeur graphique, aucun contour copié.
+| | **Fil d'Or Titre** | **Fil d'Or Texte** |
+|---|---|---|
+| Usage | titres, logo, affiches | paragraphes, prix, interface |
+| Esprit | Didot : contraste extrême, empattements filiformes | plus légère, plus ouverte, lisible en petit |
+| Plein / délié (`w` / `t`) | 118 / 22 → **contraste ≈ 5** | 66 / 38 → **contraste ≈ 1,7** |
+| Hauteur des minuscules | 455 | 500 (plus grande = plus lisible en petit) |
+| Fichier | `FilDorTitre-Regular.ttf` (20,9 Ko) · `.woff2` (8,3 Ko) | `FilDorTexte-Regular.ttf` (22,2 Ko) · `.woff2` (9,2 Ko) |
+
+Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui associe Cormorant Garamond (titres fins) et EB Garamond (texte). **Aucun contour n'est tiré de ces polices** : elles n'ont servi que de direction d'ambiance.
+
+![les deux polices en situation](duo.png)
+
+## Le principe : une plume large, simulée
+
+Un calligraphe qui écrit avec une plume plate obtient des pleins et des déliés **sans y penser** : la plume est large dans un sens et fine dans l'autre. On fait la même chose en code :
+
+```
+plume = ellipse de largeur w et de hauteur t
+trait  = la plume balayée le long d'une ligne centrale (enveloppe convexe de la plume à chaque pas)
+```
+
+- Un trait **vertical** fait `w` d'épaisseur, un trait **horizontal** fait `t`, une courbe passe en douceur de l'un à l'autre.
+- Un `O` est donc simplement une ellipse parcourue par la plume, et son contraste est automatique.
+- Les **empattements** sont de fines barres horizontales (épaisseur `ts`) qui débordent du trait de `se`.
+- Les **diagonales** (A, V, W, K, X…) sont des traits d'épaisseur fixe, l'une pleine, l'autre déliée, comme dans les Didot. Elles sont prolongées puis **coupées net** à la ligne de base.
+
+Changer quelques nombres dans `source/fontes.py` change toute la police. C'est ainsi que Titre et Texte sortent de la **même recette** (`source/glyphes.py`).
 
 ## Chaîne de fabrication
 
 ```
-source/dessins.py        ← les lettres : des polylignes (lignes centrales du trait)
+source/fontes.py     ← 2 jeux de paramètres (Titre, Texte)
+source/glyphes.py    ← 1 recette par glyphe : montants, panses, arcs, empattements, accents
+source/moteur.py     ← la plume : balayage, enveloppes convexes, découpe, ellipses
         │
-source/construire.py     ← trait → rectangles + octogones → contours (fontTools)
-        │                    → assemblage des 10 tables (FontBuilder)
-        │                    → fusion des chevauchements (skia-pathops)
+source/construire.py ← polygones → contours TrueType → fusion (skia-pathops)
+        │               → accents composites, œ/Œ, .notdef → 10 tables → TTF + WOFF2
         ▼
-fonts/FilDor-Regular.ttf   (11 720 octets, 123 glyphes)
-fonts/FilDor-Regular.woff2 (4 476 octets, pour le web)
+fonts/FilDorTitre-Regular.{ttf,woff2}   fonts/FilDorTexte-Regular.{ttf,woff2}   (125 glyphes chacune)
 ```
 
-Reconstruire : `pip install fonttools brotli skia-pathops && python3 source/construire.py`.
+## Ce que l'œil a corrigé (journal de mise au point)
 
-## Idées clés
+Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive.
 
-1. **Un trait = une ligne + une épaisseur.** Chaque segment devient un rectangle, chaque sommet un octogone. Les formes se recouvrent ; `removeOverlaps` les fusionne en contours propres (un `o` = 2 contours, comme dans Italiana).
-2. **La grille** : `unitsPerEm = 1000`, base 0, hauteur x 500, capitales 700, ascendantes 725, descendantes −200. Les lignes centrales sont décalées de 35 (demi-trait) pour que le dessin touche exactement ces repères.
-3. **Les accents sont des composants.** `é` = `e` + `acute` décalé de `largeur/2 − 200`. Pour une capitale, l'accent est monté de 230. `î` et `ï` utilisent un `ı` sans point (`dotlessi`) pour ne pas empiler le point et l'accent.
-4. **Les ligatures `œ`/`Œ`** collent deux dessins : le montant droit du premier = le montant gauche du second.
-5. **10 tables seulement** : `head hhea maxp OS/2 hmtx cmap loca glyf name post`. C'est le minimum viable ; Italiana en a 15 (crénage `GPOS`, `GDEF`, `GSUB`, hinting).
+1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait. Avec un plein de 118, un empattement de 68 ne débordait que de 9 unités. Il est maintenant mesuré depuis le *bord* (`se`).
+2. **Trous après `t` et `f`.** Les largeurs étaient fixées à la main. Elles sont maintenant **calculées sur le dessin réel** (boîte englobante + marges).
+3. **Le `4` empiétait sur le `3`** : sa diagonale était prolongée au-delà du bord gauche.
+4. **Le `y`** : le plein s'arrêtait à côté du délié. On calcule désormais le point exact où le délié croise la ligne de base, et le plein y aboutit.
+5. **« ob jet », « f orme »** : le crochet du `j` et le chapeau du `f` comptaient dans la largeur. En typographie, ils **débordent** sur la lettre voisine. Les recettes déclarent maintenant leur `chasse` (la zone qui compte pour l'espacement).
+6. **`&` et `·` manquants**, repérés seulement dans le spécimen « en situation ». D'où l'intérêt de tester un vrai texte, pas seulement l'alphabet.
 
-## Pièges rencontrés (notés pour l'honnêteté de la trace)
+## Premier essai (v1) : facettes
 
-- **Marges perdues.** Premier rendu : lettres collées. Cause : `removeOverlaps` recale chaque glyphe sur la marge gauche *déclarée* dans `hmtx`, qui valait 0. Correctif : déclarer `lsb = xMin` **avant** la fusion, puis la recalculer après. C'est une illustration de la dépendance entre `hmtx` et `glyf`.
-- **Points parasites à 1 unité** (`(394,80)`, `(394,79)`) venant d'octogones à sommets flottants arrondis. Correctif : octogone à sommets entiers `(±35,±15)`.
-- **Glyphes manquants.** Le premier spécimen affichait un rectangle à la place de `—` et `œ`, ce qui est exactement le rôle de `.notdef`. Ajoutés ensuite.
+La v1 était une police monoligne à extrémités octogonales, sans empattements ni contraste ([`essais/v1-facettes/`](../essais/v1-facettes/)). Elle a servi à apprendre la chaîne : composites, `.notdef`, marges `hmtx`/`glyf`. Ses deux pièges restent valables :
+- `removeOverlaps` recale chaque dessin sur la marge déclarée dans `hmtx` : il faut déclarer `lsb = xMin` **avant** la fusion ;
+- des sommets flottants arrondis créent des points parasites à 1 unité d'écart.
 
-## Limites connues / pistes
+La direction a ensuite changé pour se rapprocher de l'identité serif de la bijouterie.
 
-- **Pas de crénage** (`GPOS`) : l'espacement est fixe par glyphe (`AV`, `To`… se verraient avec un crénage).
-- **Pas de hinting** : lisible à l'écran moderne, moins pixel-parfait à 9 px.
-- Petits crans aux jonctions diagonales (visibles à très grande taille).
-- Un seul poids. Piste : police **variable** (axe d'épaisseur : il suffit de faire varier `EPAISSEUR`).
-- Couverture : A–Z, a–z, 0–9, ponctuation courante, `$ €`, `« »`, `— –`, accents français, `œ`.
-  Manquent notamment `& @ % # + = * _ [ ] { }` et les autres langues.
-- Validation faite : aller-retour `ttx`, lecture FreeType (Pillow), `fc-scan`. Non faite : Font Bakery / OTS (à lancer avant de publier ailleurs que sur GitHub).
+## Limites connues / suites possibles
+
+- **Pas de ligatures** (table `GSUB`) : dans « fil », la boule du `f` frôle le point du `i`. Une ligature `fi` est la suite naturelle.
+- **Pas de crénage** (table `GPOS`) : `AV`, `To`, `Ty`… restent un peu lâches.
+- **Contours polygonaux** : les courbes sont faites de petits segments (tous les 6°), invisibles à l'usage mais pas « purs ». Une étape suivante serait d'en tirer de vraies courbes quadratiques.
+- **Pas de hinting**, un seul style chacune (pas d'italique ni de gras).
+- Couverture : A–Z a–z 0–9, ponctuation courante, `& · $ € « » — –`, accents français, `œ Œ`. Manquent `@ % # + = * _ [ ] { }` et les autres langues.
+- Validation faite : `outils/verifier.py` (10 contrôles), aller-retour `ttx`, rendu FreeType. Non faite : Font Bakery / OTS.
