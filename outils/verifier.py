@@ -47,5 +47,10 @@ def valeur_kern(a, b):
 test(all(valeur_kern(a, b) < 0 for a, b in ("AV", "To", "Yo", "T.", "V,")), "crénage négatif pour AV To Yo T. V,")
 test("gasp" in f and "prep" in f, "tables gasp et prep présentes (lissage)")
 test(f["OS/2"].fsSelection & 0x40 and f["OS/2"].fsSelection & 0x80, "OS/2 : fsSelection REGULAR + USE_TYPO_METRICS")
-test(abs(f["head"].fontRevision - 2.0) < 1e-6, "head.fontRevision = version du nom")
+import re
+_v = re.search(r"Version (\d+\.\d+)", n.get(5, ""))
+test(_v and abs(f["head"].fontRevision - float(_v.group(1))) < 1e-4, "head.fontRevision = version du nom")
+pa = f["OS/2"].panose
+test(f["OS/2"].sFamilyClass >> 8 == 1 and pa.bFamilyType == 2 and pa.bSerifStyle in range(2, 11),
+     "classée serif : sFamilyClass « Oldstyle Serifs », PANOSE texte latin avec empattements")
 sys.exit(1 if echecs else 0)

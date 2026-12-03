@@ -23,7 +23,7 @@ h1, h2 { font-family: "Sæmuelle Serif Titre", serif; }
 body   { font-family: "Sæmuelle Serif Texte", serif; }
 ```
 
-Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Contrôles passés : OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
+Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Classées serif dans le fichier (`OS/2` : « Oldstyle Serifs / Garalde », PANOSE empattements « Cove »). Contrôles passés : OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
 
 Couverture : Latin-1 complet (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, chiffres, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | ~ ^ ° × ÷ … « » ‘ “ ” ¡ ¿ & $ €`).
 

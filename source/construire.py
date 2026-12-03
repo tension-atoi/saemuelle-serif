@@ -16,7 +16,7 @@ from glyphes import fabriquer
 from crenage import paires
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.000"
+VERSION = "2.001"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
@@ -46,6 +46,19 @@ for _b, _accs in _LATIN.items():
             _nom = ("i" if _bb == "dotlessi" else _bb) + _a
             COMPOSES.setdefault(_nom, (_bb, _a))
 
+
+def panose(P):
+    """Classement PANOSE : texte latin, empattements « Cove » (raccordés par un congé), proportions Old Style.
+    Graisse selon le rapport hauteur des capitales / épaisseur du fût (barème PANOSE) :
+    7,5-10 → 5 « Book » ; 5,5-7,5 → 6 « Medium »."""
+    from fontTools.ttLib.tables.O_S_2f_2 import Panose
+    pa = Panose()
+    pa.bFamilyType = 2            # Latin Text
+    pa.bSerifStyle = 2            # Cove
+    r = P["H"] / P["w"]
+    pa.bWeight = 5 if r >= 7.5 else 6
+    pa.bProportion = 3            # Old Style
+    return pa  # les autres champs restent à 0 (« Any ») : on ne déclare que ce qu'on sait mesurer
 
 def contour(polys, dx=0):
     pen = TTGlyphPen(None)
@@ -201,7 +214,8 @@ def construire(P, sortie):
     }, mac=False)
     fb.setupOS2(version=4, sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
                 sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400,
-                fsSelection=0x00C0, ulCodePageRange1=0x00000001, ulCodePageRange2=0)   # Regular + USE_TYPO_METRICS ; Latin 1 (cp1252)
+                fsSelection=0x00C0, ulCodePageRange1=0x00000001, ulCodePageRange2=0,   # Regular + USE_TYPO_METRICS ; Latin 1 (cp1252)
+                sFamilyClass=0x0102, panose=panose(P))                                  # classe 1 « Oldstyle Serifs », sous-classe 2 « Garalde »
     fb.updateHead(fontRevision=float(VERSION))
     fb.setupPost()
     os.makedirs(sortie, exist_ok=True)
