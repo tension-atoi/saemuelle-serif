@@ -140,9 +140,15 @@ def fabriquer(P):
         de la plume, long et mince, ne dépasse plus en petite pointe."""
         D.trait([(x, y)], a=r * 0.92, b=r * 1.08)
         if bout is not None:
-            plume = plume_en(*bout)
+            bouts = [bout] if isinstance(bout[0], (int, float)) else bout
+            plume = [q for b_ in bouts for q in plume_en(*b_)]
             ovale = [(x + r * 0.92 * math.cos(u), y + r * 1.08 * math.sin(u)) for u in (2 * math.pi * k / 72 for k in range(72))]
             D.poly(enveloppe(plume + ovale))
+
+    def le_long(cx, cy, rx, ry, a, sens, pas=5, n=3):
+        """Bouts de plume le long d'un arc, depuis son extrémité a vers l'intérieur du trait (sens = ±1) :
+        la goutte s'enveloppe avec eux et se fond dans la courbe, sans creux entre la bille et le trait."""
+        return [pol(cx, cy, rx, ry, a + sens * pas * k) for k in range(n)]
 
     def panse(D, xs, ytop, ybot, xr):
         """Panse de B, D, P, R : départ du fût, demi-ellipse, retour au fût. xr = bord extérieur droit."""
@@ -368,16 +374,20 @@ def fabriquer(P):
         W = 680 * cu
         cx, cy = W / 2, H / 2
         rx, ry = W / 2 - ex, (H + 2 * ov) / 2 - ey
-        fin = 344
-        D.trait(arc(cx, cy, rx, ry, 48, fin))                         # le C ouvert : l'arc remonte vers le fût
+        ys = H * 0.46; fin = 334
+        # le C ouvert : l'arc remonte à droite ; le fût droit naît là où il finit, son bord droit
+        # affleure le bout de l'arc (ce qui reste en dessous forme l'éperon, comme au G de Garamond)
+        D.trait(arc(cx, cy, rx, ry, 48, fin))
+        xe, ye = pol(cx, cy, rx, ry, fin)
+        xR = max(q[0] for q in plume_en(xe, ye)); ef = w * 0.92
+        xr = xR - ef / 2
+        montant(D, xr, ye - ey * 0.5, ys, ef)
         x, y = pol(cx, cy, rx, ry, 48)
         xb = x + ex * 0.55                                                          # bec du haut, comme le C
         D.poly(enveloppe(plume_en(x, y) + [(xb, y + ey * 0.6), (xb, y - bk * 0.95), (xb - t, y - bk * 0.95)]))
-        xe, ye = pol(cx, cy, rx, ry, fin)
-        ys = H * 0.47; ef = w * 0.95
-        xr = xe + ef * 0.2
-        montant(D, xr, ye - 30, ys, ef)                                              # fût droit, noyé dans la panse
-        D.rect(xr - ef / 2 - se * 1.2, ys - ts, xr + ef / 2, ys)                     # barre : empattement tourné vers la gauche
+        g_ = ef / 2
+        D.rect(xr - g_ - se * 1.2, ys - ts, xr + g_, ys)                             # barre : empattement tourné vers la gauche
+        conge(D, xr - g_, ys - ts, -1, -1, min(BL, se * 1.2))
         return W
 
     @def_("D")
@@ -422,11 +432,12 @@ def fabriquer(P):
         W = 380 * cu; xj = W - sl
         rxh, ryh = W * 0.36, 120
         cy = -110 + ey + ryh
-        montant(D, xj, cy - 10, H); tete(D, xj, H)
+        montant(D, xj, cy + 30, H); tete(D, xj, H)
         cj = xj - rxh + (w / 2 - ex)                                     # le bord extérieur de la courbe prolonge exactement le fût
-        D.trait(arc(cj, cy, rxh, ryh, 4, -150))
+        D.trait([(cj + rxh, cy + 50)] + arc(cj, cy, rxh, ryh, 0, -150))   # la courbe part verticale, dans le fût
         x, y = pol(cj, cy, rxh, ryh, -150)
-        goutte(D, x + w * 0.02, y + w * 0.16, w * 0.34, bout=(x, y))                  # petite goutte au lieu du bout de plume brut
+        goutte(D, x + w * 0.05, y + w * 0.05, w * 0.34,
+               bout=[pol(cj, cy, rxh, ryh, a) for a in (-150, -140, -130, -120)])      # goutte fondue dans la courbe
         return W
 
     @def_("U")
@@ -487,10 +498,12 @@ def fabriquer(P):
         xj = sl + 30
         rxh, ryh = 90, 85
         cy = -DS + ey + ryh
-        tige(D, xj, cy - 10, XH)
+        tige(D, xj, cy + 30, XH)
         cj = xj - rxh + (w / 2 - ex)
-        D.trait(arc(cj, cy, rxh, ryh, 4, -160))
-        goutte(D, cj - rxh + 16, cy - ryh * 0.30, w * 0.40, bout=pol(cj, cy, rxh, ryh, -160))
+        D.trait([(cj + rxh, cy + 50)] + arc(cj, cy, rxh, ryh, 0, -160))
+        x, y = pol(cj, cy, rxh, ryh, -160)
+        goutte(D, x + w * 0.05, y + w * 0.05, w * 0.38,
+               bout=[pol(cj, cy, rxh, ryh, a) for a in (-160, -150, -140, -130)])
         point(D, xj + 4, y_point)
         D.chasse = (xj - w / 2 - se * 1.25, xj + w / 2)
         return xj + sl
@@ -507,7 +520,7 @@ def fabriquer(P):
         rx, ry = W / 2 - ex, (XH + 2 * ov) / 2 - ey
         D.trait(arc(W / 2, XH / 2, rx, ry, 42, 318))
         x, y = pol(W / 2, XH / 2, rx, ry, 42)
-        goutte(D, x - w * 0.10, y - w * 0.12, w * 0.46, bout=(x, y))
+        goutte(D, x - w * 0.10, y - w * 0.12, w * 0.46, bout=le_long(W / 2, XH / 2, rx, ry, 42, 1))
         return W
 
     def dessin_e(D, W):
@@ -536,7 +549,7 @@ def fabriquer(P):
         # crochet : finit à 0° (trait vertical, épaisseur du fût) puis descend droit dans le fût : aucune bosse
         D.trait(arc(xs - rxa, cya, rxa, rya, 150, 0) + [(xs, cya - 40)])
         x, y = pol(xs - rxa, cya, rxa, rya, 150)
-        goutte(D, x - w * 0.10, y - w * 0.14, w * 0.47, bout=(x, y))    # la goutte recouvre le bout de la plume
+        goutte(D, x - w * 0.10, y - w * 0.14, w * 0.47, bout=le_long(xs - rxa, cya, rxa, rya, 150, -1))    # la goutte recouvre le bout de la plume
         if pied_droit:                                    # queue : le fût s'arrondit vers la droite sur la ligne de base
             rq = se * 1.3
             D.trait([(xs, yq + 40)] + arc(xs + rq, yq, rq, yq - ey + ov * 0.5, 180, 292)[1:])
@@ -587,8 +600,10 @@ def fabriquer(P):
         x1 = W * 0.80
         yb0 = XH * 0.30
         D.anneau(W * 0.06, yb0, x1, XH + ov)                               # panse du haut
-        D.rect(x1 - w * 0.55, XH - t * 0.9, W, XH + ov * 0.5)              # oreille
-        goutte(D, W - w * 0.15, XH - t * 0.2, w * 0.30)
+        yo = XH + ov - ey
+        xo = W - w * 0.28
+        D.trait([(x1 - w * 0.6, yo - 4), (xo, yo + 4)])                      # oreille : un drapeau délié
+        goutte(D, xo + w * 0.02, yo + w * 0.06, w * 0.27, bout=[(xo, yo + 4), (xo - 30, yo + 2)])
         cxl, ryl = W * 0.30, XH * 0.19
         D.trait(arc(cxl + W * 0.05, yb0 - ryl * 0.1, W * 0.20, ryl, 225, 290) + [(W * 0.72, yb0 - ryl * 1.05)])   # lien
         D.anneau(-W * 0.02, -DS - ov, W * 0.98, yb0 - ryl * 1.05 + ey)     # grande boucle du bas
@@ -633,7 +648,7 @@ def fabriquer(P):
         rx = (W - xs) * 0.78; ry = XH * 0.30; cy = XH + ov * 0.3 - ey - ry
         D.trait(arc(xs + rx, cy, rx, ry, 158, 72))
         x, y = pol(xs + rx, cy, rx, ry, 72)
-        goutte(D, x + w * 0.02, y - w * 0.22, w * 0.44, bout=(x, y))
+        goutte(D, x + w * 0.02, y - w * 0.22, w * 0.44, bout=le_long(xs + rx, cy, rx, ry, 72, 1))
         return W
 
     @def_("u")
@@ -653,7 +668,7 @@ def fabriquer(P):
         montant(D, xs, 0, ASC - ry); pied(D, xs, r=sl * 1.15)
         D.trait(arc(xs + rx, ASC - ey - ry, rx, ry, 192, 40))
         x, y = pol(xs + rx, ASC - ey - ry, rx, ry, 40)
-        goutte(D, x - w * 0.06, y - w * 0.12, w * 0.42, bout=(x, y))
+        goutte(D, x - w * 0.06, y - w * 0.12, w * 0.42, bout=le_long(xs + rx, ASC - ey - ry, rx, ry, 40, 1))
         D.rect(xs - sl * 1.05, XH - t, xs + sl * 1.25, XH)
         D.chasse = (xs - sl, xs + sl * 1.25)
         return W
@@ -723,8 +738,12 @@ def fabriquer(P):
         g0, d0 = (A[0] - m[0] - v[0] * 80, A[1] - m[1] - v[1] * 80), (A[0] + m[0] - v[0] * 80, A[1] + m[1] - v[1] * 80)
         D.poly(coupe_y([g0, d0, inter(d0, v, bord, u), inter(g0, v, bord, u)], None, XH))
         fin = (bas[0] - 52, -DS + 34)
-        D.trait([(bas[0] + 6, bas[1] + 10), (bas[0] - 20, -DS + 22), fin], a=dt * 0.6, b=dt * 0.6)
-        goutte(D, fin[0], fin[1] + 6, w * 0.38)
+        queue = spline_c2([(bas[0] + 6, bas[1] + 10), (bas[0] - 18, -DS + 24), fin], 10)
+        D.trait(queue, a=dt * 0.6, b=dt * 0.6)
+        T = Dessin(D.P); T.trait(queue[-5:], a=dt * 0.6, b=dt * 0.6)
+        bille = [(fin[0] + w * 0.38 * 0.92 * math.cos(u_), fin[1] + 6 + w * 0.38 * 1.08 * math.sin(u_))
+                 for u_ in (2 * math.pi * k / 72 for k in range(72))]
+        D.poly(enveloppe(bille + [q for poly in T.polys for q in poly]))     # goutte fondue dans la queue
         tete(D, sl, XH, ep=dw, conges=False); tete(D, W - sl, XH, ep=dt * 1.4, conges=False)
         return W
 
@@ -799,7 +818,7 @@ def fabriquer(P):
         D.trait(arc(W / 2, cy, rx, ry, 165, -36) + [(ex + 10, t)])
         D.rect(0, 0, W, t); bec_haut(D, W)
         x, y = pol(W / 2, cy, rx, ry, 165)
-        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.42, bout=(x, y))
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.42, bout=le_long(W / 2, cy, rx, ry, 165, -1))
         return W
 
     @def_("three")
@@ -810,9 +829,9 @@ def fabriquer(P):
         D.trait(arc(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152, -90))
         D.trait(arc(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, 90, -152))
         x, y = pol(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152)
-        goutte(D, x + w * 0.08, y - w * 0.14, w * 0.38, bout=(x, y))
+        goutte(D, x + w * 0.08, y - w * 0.14, w * 0.38, bout=le_long(W / 2 - 10, H - ey - ryT, (W / 2 - ex) * 0.88, ryT, 152, -1))
         x, y = pol(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, -152)
-        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38, bout=(x, y))
+        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38, bout=le_long(W / 2, -ov + ey + ryB, W / 2 - ex, ryB, -152, 1))
         return W
 
     @def_("four", 0.6)
@@ -832,21 +851,33 @@ def fabriquer(P):
         montant(D, xs, ys + 30, H, w * 0.7)
         D.trait([(xs, ys + 40)] + arc(W / 2, cy, rx, ry, 150, -150))       # la panse part de l'intérieur du fût
         x, y = pol(W / 2, cy, rx, ry, -150)
-        goutte(D, x + w * 0.04, y + w * 0.1, w * 0.36, bout=(x, y))
+        goutte(D, x + w * 0.04, y + w * 0.1, w * 0.36, bout=le_long(W / 2, cy, rx, ry, -150, 1))
         return W
+
+    def corps_six(D, W):
+        """Panse fermée, et le trait du haut qui descend le long de la gauche et s'y fond (une spline,
+        tangente à la panse à son point le plus à gauche) ; goutte au départ, en haut à droite."""
+        y0, y1 = -ov, H * 0.62
+        D.anneau(0, y0, W, y1)
+        cxb, cyb = W / 2, (y0 + y1) / 2
+        rxb, ryb = W / 2 - ex, (y1 - y0) / 2 - ey
+        cxg, cyg, rxg, ryg = W / 2, H / 2, W / 2 - ex, (H + 2 * ov) / 2 - ey
+        # grand arc du haut jusqu'à son point le plus à gauche (tangente verticale), descente droite,
+        # puis la panse reprend au même point, verticale elle aussi : aucun angle
+        D.trait(arc(cxg, cyg, rxg, ryg, 62, 180) + arc(cxb, cyb, rxb, ryb, 180, 205))
+        x, y = pol(cxg, cyg, rxg, ryg, 62)
+        goutte(D, x + w * 0.02, y - w * 0.10, w * 0.34, bout=[pol(cxg, cyg, rxg, ryg, a) for a in (62, 70, 78, 86)])
 
     @def_("six")
     def _(D):
         W = 500 * cu
-        D.anneau(0, -ov, W, H * 0.62)
-        D.trait(arc(W / 2, H / 2, W / 2 - ex, (H + 2 * ov) / 2 - ey, 62, 214))
+        corps_six(D, W)
         return W
 
     @def_("nine")
     def _(D):
         W = 500 * cu
-        D.anneau(0, -ov, W, H * 0.62)
-        D.trait(arc(W / 2, H / 2, W / 2 - ex, (H + 2 * ov) / 2 - ey, 62, 214))
+        corps_six(D, W)
         D.tourne180(W, H)
         return W
 
@@ -900,7 +931,7 @@ def fabriquer(P):
         W = 420 * cu; ry = H * 0.24; cy = H - ey - ry
         D.trait(arc(W / 2, cy, W / 2 - ex, ry, 165, -80) + [(W / 2 - 4, H * 0.30)])
         x, y = pol(W / 2, cy, W / 2 - ex, ry, 165)
-        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.40, bout=(x, y))
+        goutte(D, x + w * 0.10, y - w * 0.16, w * 0.40, bout=le_long(W / 2, cy, W / 2 - ex, ry, 165, -1))
         point(D, W / 2 - 4, r_pt); return W
 
     @def_("ampersand")
@@ -913,7 +944,7 @@ def fabriquer(P):
         bras = spline_c2([panse_[-1], (W * 0.78, H * 0.40), (W * 0.90, H * 0.45)], 12)[1:]   # passe à droite de la diagonale
         D.trait([(W * 0.97, ey + 26), (W * 0.90, ey), (W * 0.84, ey)] + boucle + panse_ + bras)
         x, y = bras[-1]
-        goutte(D, x + w * 0.10, y + w * 0.10, w * 0.40, bout=(x, y))
+        goutte(D, x + w * 0.10, y + w * 0.10, w * 0.40, bout=[bras[-1], bras[-3], bras[-5]])
         return W
 
     def coin(D, x):
@@ -961,19 +992,28 @@ def fabriquer(P):
         W = 380 * cu; D.ligne((0, -60), (W, H + 40), dt * 1.4, -60, H + 40); return W
 
     def chevron(D, x0, x1, ymid, sens):
-        h = XH * 0.26
-        pts = [(x1, ymid + h), (x0, ymid), (x1, ymid - h)] if sens < 0 else [(x0, ymid + h), (x1, ymid), (x0, ymid - h)]
-        D.trait(pts)
+        h = XH * 0.22
+        # un seul polygone (pointant à gauche, puis retourné si besoin) : branche du haut déliée, du bas pleine,
+        # bouts coupés à l'horizontale, pointe vive
+        L = x1 - x0; lg = math.hypot(L, h)
+        e_h, e_b = max(dt * 1.1, 18) * lg / h, max(w * 0.45, 26) * lg / h      # largeurs mesurées à l'horizontale
+        T = (0.0, 0.0)
+        d1, d2 = (L - e_h, h), (L - e_b, -h)
+        I = inter((L, h), d1, (L, -h), d2)
+        pts = [T, (L - e_h, h), (L, h), I, (L, -h), (L - e_b, -h)]
+        if sens > 0:
+            pts = [(L - x, y) for x, y in pts]
+        D.poly(horaire([(x0 + x, ymid + y) for x, y in pts]))
 
     @def_("guillemotleft")
     def _(D):
         yc = XH * 0.50
-        chevron(D, 30, 140, yc, -1); chevron(D, 180, 290, yc, -1); return 320
+        chevron(D, 20, 160, yc, -1); chevron(D, 160, 300, yc, -1); return 320
 
     @def_("guillemotright")
     def _(D):
         yc = XH * 0.50
-        chevron(D, 30, 140, yc, 1); chevron(D, 180, 290, yc, 1); return 320
+        chevron(D, 20, 160, yc, 1); chevron(D, 160, 300, yc, 1); return 320
 
     @def_("dollar")
     def _(D):
@@ -1124,10 +1164,11 @@ def fabriquer(P):
         ri = H * 0.20; ca = cx - 18
         D.trait(arc(ca, cy, ri * 1.02, ri, 90, 450))                         # le petit « a » : un rond à la plume
         xt = ca + ri * 1.02                                                  # sa tige, au bord droit du rond
-        montant(D, xt, cy - ri - ey * 0.3, cy + ri + ey, w * 0.8)
-        xe, ye = pol(cx, cy, rx, ry, -24)
-        D.trait([(xt, cy - ri), (xt + 30, cy - ri - 34), (xt + 95, cy - ri - 40), (xe - 30, ye - 6), (xe, ye)],
-                a=max(w * 0.3, 16), b=max(w * 0.3, 16), n=12)                # la queue rejoint le grand cercle
+        # tige et queue d'un seul trait de plume : descend, tourne, file à droite et rejoint le grand cercle
+        xe, ye = pol(cx, cy, rx, ry, -30)
+        cles = [(xt, cy + ri * 0.7), (xt, cy), (xt + 14, cy - ri * 0.8), ((xt + xe) / 2, ye - 6),
+                (xe, ye), pol(cx, cy, rx, ry, -16)]
+        trait_coupe(D, spline_c2(cles, 16), ymax=cy + ri + ey * 0.4)
         return W
 
     @def_("ellipsis")
@@ -1165,11 +1206,11 @@ def fabriquer(P):
 
     @def_("guilsinglleft")
     def _(D):
-        chevron(D, 30, 140, XH * 0.50, -1); return 170
+        chevron(D, 20, 160, XH * 0.50, -1); return 180
 
     @def_("guilsinglright")
     def _(D):
-        chevron(D, 30, 140, XH * 0.50, 1); return 170
+        chevron(D, 20, 160, XH * 0.50, 1); return 180
 
     @def_("exclamdown")
     def _(D):
@@ -1199,7 +1240,7 @@ def fabriquer(P):
                          (xs + L * 0.74, ey - ov + 4), (xs + L * 0.46, ey + 22)], 20)
         D.trait(bas)
         x_, y_ = bas[-1]
-        goutte(D, x_ + w * 0.02, y_ + w * 0.14, w * 0.36, bout=(x_, y_))
+        goutte(D, x_ + w * 0.02, y_ + w * 0.08, w * 0.36, bout=[bas[-1], bas[-4], bas[-7], bas[-10]])
         return xs + L + ex + 12
 
     @def_("oslash")

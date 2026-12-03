@@ -102,6 +102,14 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **Gouttes** : enveloppe convexe de la bille et de la plume en fin de trait, au lieu d'un rond posé sur une tige.
     - **Épine de `S s $`** : spline naturelle par sept points clés, courbure continue.
     - **`ß`, `&`, `Æ` redessinés** : `ß` en deux ventres liés par une spline, `&` à bras continu terminé par une goutte, `Æ` dont la diagonale rejoint proprement la barre du haut.
+24. **Audit des caractères encore bruts (v2.003).** Revue de tout le jeu en très grand corps ; repris :
+    - **`G`** : le fût droit naît au bout de l'arc, son bord droit affleure la courbe ; ce qui reste dessous forme l'éperon (plus de cran à la barre).
+    - **`J` `j`** : la courbe part verticale à l'intérieur du fût (plus d'angle au raccord).
+    - **`6` `9`** : un seul trait, du grand arc du haut (qui finit vertical) jusque dans la panse, verticale au même point : plus d'encoches sur le flanc.
+    - **`@`** : tige et queue du petit « a » d'un seul trait de plume (spline) qui rejoint le grand cercle, tête coupée net.
+    - **`g`** : oreille en drapeau délié terminé par une goutte, au lieu d'un rectangle.
+    - **`« » ‹ ›`** : chevrons dessinés comme un polygone net (branche du haut déliée, du bas pleine, bouts coupés à l'horizontale).
+    - **Gouttes** (`a c f r y 2 3 5 ? & ß J j 6`) : la goutte s'enveloppe avec quelques positions de la plume le long de la fin du trait (`le_long()`) : plus de creux entre la bille et la courbe.
 
 ## Le nom : Sæmuelle Serif
 
