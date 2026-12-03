@@ -17,7 +17,7 @@ from crenage import paires
 from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.009"
+VERSION = "2.010"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
@@ -244,7 +244,8 @@ def construire(P, sortie):
     for nom_c, (base, _) in COMPOSES.items():
         classes["i" if base == "dotlessi" else base].append(nom_c)
     classes["i"].append("dotlessi")
-    for nom_l, dern in {"f_f": "f", "f_i": "i", "f_l": "l", "f_f_i": "i", "f_f_l": "l"}.items():
+    for nom_l, dern in {"f_f": "f", "f_i": "i", "f_l": "l", "f_f_i": "i", "f_f_l": "l", "c_t": "t", "s_t": "t",
+                        "T_h": "h"}.items():
         classes[dern].append(nom_l)
     kern = paires(f, lettres, (P["H"], P["XH"]))
     lignes = []
@@ -255,19 +256,21 @@ def construire(P, sortie):
     fea = ("languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
            "feature liga {\n    sub f f i by f_f_i;\n    sub f f l by f_f_l;\n    sub f f by f_f;\n"
            "    sub f i by f_i;\n    sub f l by f_l;\n} liga;\n"
+           "feature dlig {\n    sub c t by c_t;\n    sub s t by s_t;\n    sub T h by T_h;\n} dlig;\n"
            "feature tnum {\n" + "".join(f"    sub {c} by {c}.tnum;\n" for c in CHIFFRES) + "} tnum;\n"
            "feature kern {\n" + "\n".join(lignes) + "\n} kern;\n")
     larg = lambda n_: f["hmtx"][n_][0]
     carets = "".join(f"    LigatureCaretByPos {n_} {' '.join(str(round(larg(n_) * (k + 1) / m)) for k in range(m - 1))};\n"
-                     for n_, m in (("f_f", 2), ("f_i", 2), ("f_l", 2), ("f_f_i", 3), ("f_f_l", 3)))
-    bases = " ".join(g_ for g_ in f.getGlyphOrder() if g_ not in ("f_f", "f_i", "f_l", "f_f_i", "f_f_l") and g_ != ".notdef")
-    fea += "table GDEF {\n    GlyphClassDef [" + bases + "], [f_f f_i f_l f_f_i f_f_l], , ;\n" + carets + "} GDEF;\n"
+                     for n_, m in (("f_f", 2), ("f_i", 2), ("f_l", 2), ("f_f_i", 3), ("f_f_l", 3), ("c_t", 2), ("s_t", 2), ("T_h", 2)))
+    LIGAT = ("f_f", "f_i", "f_l", "f_f_i", "f_f_l", "c_t", "s_t", "T_h")
+    bases = " ".join(g_ for g_ in f.getGlyphOrder() if g_ not in LIGAT and g_ != ".notdef")
+    fea += "table GDEF {\n    GlyphClassDef [" + bases + "], [" + " ".join(LIGAT) + "], , ;\n" + carets + "} GDEF;\n"
     addOpenTypeFeaturesFromString(f, fea)
     # gasp : lissage (niveaux de gris) activé à toutes les tailles ; prep : contrôle de suppression des trous « smart dropout »
     gasp = newTable("gasp"); gasp.version = 1; gasp.gaspRange = {0xFFFF: 0x000F}; f["gasp"] = gasp
     prep = newTable("prep"); prep.program = Program(); prep.program.fromBytecode(bytes([0xB8, 0x01, 0xFF, 0x85, 0xB0, 0x04, 0x8D])); f["prep"] = prep
     f["OS/2"].recalcUnicodeRanges(f)
-    print(f"  crénage : {len(kern)} paires de base, {len(lignes)} paires de glyphes ; 5 ligatures")
+    print(f"  crénage : {len(kern)} paires de base, {len(lignes)} paires de glyphes ; 5 ligatures f + 3 ligatures anciennes (dlig)")
     f["head"].flags |= 0b11
     f.save(chemin)
     f.flavor = "woff2"; f.save(chemin.replace(".ttf", ".woff2"))

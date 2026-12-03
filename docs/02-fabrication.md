@@ -139,6 +139,11 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **57 lettres** pour le polonais, le tchèque, le slovaque, le hongrois, le croate, le slovène, le roumain et le turc : presque toutes par composition (`construire.py`, table `_EC`) ; `Ł ł Đ đ` sont dessinées (barre oblique ou barre sur la hampe). Les composées héritent du crénage de leur lettre de base.
     - **Chiffres tabulaires** (`tnum`) : `zero.tnum` à `nine.tnum`, même chasse pour les dix (celle du plus large), dessin centré. Pour aligner des prix en colonne : `font-variant-numeric: tabular-nums`.
     - **`ð`** : la crosse est maintenant un arc d'ellipse qui part à 0°, au même point et avec la même tangente que le flanc de la panse : plus de bosse au raccord. Elle finit en goutte, comme le haut du `c`.
+31. **Ligatures anciennes `ct`, `st`, `Th` (v2.010).**
+    - Rangées dans la fonction **`dlig`** (ligatures conditionnelles), **désactivées par défaut** : elles ne s'appliquent que si on les demande (`font-variant-ligatures: discretionary-ligatures` en CSS, ou l'option « ligatures conditionnelles » d'InDesign). Le texte reste `c t`, `s t`, `T h` : la copie, la recherche et l'orthographe ne changent pas.
+    - **`ct` et `st`** : le haut du `c` (ou l'épaule du `s`) perd sa goutte ; un délié, tracé à la plume ronde fine, part du coin droit de la plume, monte en une large arche jusque près des ascendantes et redescend à la verticale dans le fût du `t` (fonction `delie_haut`). Le `t` s'écarte un peu pour laisser l'arche respirer.
+    - **`Th`** : la barre du `T` file jusqu'au fût du `h`, qui devient son appui ; le fût droit du `T` reste centré.
+    - Crénage : les trois ligatures prennent le crénage de leur dernière lettre (`t`, `h`) ; curseur placé entre les deux lettres (`GDEF`).
 
 ## Le nom : Sæmuelle Serif
 
@@ -159,8 +164,8 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 
 - **Crénage optique, pas manuel** : aucune paire n'a été corrigée à la main ; des cas particuliers (`Th`, `Ty` en italique, chiffres proportionnels) mériteraient un coup d'œil humain.
 - **Chiffres** : proportionnels par défaut (un `1` est plus étroit) ; tabulaires avec la fonction `tnum`.
-- **Ligatures limitées à f** : `fi fl ff ffi ffl`, toutes dessinées d'un tenant. Pas de `ct`, `st` ni de `Th`.
+- **Ligatures** : `fi fl ff ffi ffl` (actives par défaut) et `ct st Th` (conditionnelles, `dlig`). Pas d'autres ligatures anciennes (`sp`, `ſt`, `Qu`…).
 - **Un seul style** chacune : pas d'italique ni de gras.
-- Couverture : **Latin-1 complet** (sauf le trait d'union conditionnel, invisible) et les lettres du **polonais, tchèque, slovaque, hongrois, croate, slovène, roumain et turc** ; plus `œ Œ ı`, guillemets et tirets typographiques, `… € ‹ › ‚ „`, ligatures f. Manquent : baltes (letton, lituanien), maltais, grec, cyrillique, flèches.
+- Couverture : **Latin-1 complet** (sauf le trait d'union conditionnel, invisible) et les lettres du **polonais, tchèque, slovaque, hongrois, croate, slovène, roumain et turc** ; plus `œ Œ ı`, guillemets et tirets typographiques, `… € ‹ › ‚ „`, ligatures f et `ct st Th`. Manquent : baltes (letton, lituanien), maltais, grec, cyrillique, flèches.
 - Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`, police par police) : 0 échec ; au plus 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin fait de traits de plume fusionnés).
 - **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.

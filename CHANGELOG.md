@@ -2,6 +2,9 @@
 
 Chaque version est publiée comme *release* GitHub (zip : `.ttf`, `.woff2`, `OFL.txt`, `README.md`). Le détail de chaque correction, avec le pourquoi, est dans le [journal de fabrication](docs/02-fabrication.md).
 
+## 2.010
+- **Ligatures anciennes `ct`, `st`, `Th`**, conditionnelles (`dlig`) : désactivées par défaut, à demander avec `font-variant-ligatures: discretionary-ligatures`. Le `c` ou le `s` lance un délié en arche qui retombe dans le `t` ; la barre du `T` file jusqu'au `h`.
+
 ## 2.009
 - **Europe centrale** : polonais, tchèque, slovaque, hongrois, croate, slovène, roumain, turc (57 lettres, six accents nouveaux : `ˇ ˘ ˙ ˝ ˛` et virgule souscrite).
 - **Chiffres tabulaires** (`tnum`) : tous de même chasse, pour aligner des prix en colonne.

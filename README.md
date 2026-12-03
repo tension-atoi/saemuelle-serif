@@ -5,7 +5,7 @@ Deux polices à empattements dans l'esprit **Garamond**, **dessinées en code** 
 - **Sæmuelle Serif Titre** : Garamond plein et contrasté, pour les titres et les logos.
 - **Sæmuelle Serif Texte** : Garamond plus léger et plus ouvert, pour les paragraphes et les prix.
 
-**Version actuelle : 2.009.** [Télécharger la dernière version](https://github.com/tension-atoi/saemuelle-serif/releases/latest) (zip : `.ttf` pour le bureau, `.woff2` pour le web, licence) · [Nouveautés de chaque version](CHANGELOG.md)
+**Version actuelle : 2.010.** [Télécharger la dernière version](https://github.com/tension-atoi/saemuelle-serif/releases/latest) (zip : `.ttf` pour le bureau, `.woff2` pour le web, licence) · [Nouveautés de chaque version](CHANGELOG.md)
 
 > À l'image de l'artisane qui l'a inspirée, cette police garde encore quelques caractères bruts. Le temps et les souvenirs sauront la polir.
 
@@ -40,9 +40,9 @@ body   { font-family: "Sæmuelle Serif Texte", serif; }
 
 Chiffres alignés en colonne (prix, tableaux) : `font-variant-numeric: tabular-nums;` en CSS, ou « chiffres tabulaires » dans un logiciel de mise en page.
 
-Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Classées serif dans le fichier (`OS/2` : « Oldstyle Serifs / Garalde », PANOSE empattements « Cove »). Contrôles passés à chaque version : les 18 contrôles de `outils/verifier.py`, OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
+Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Ligatures anciennes `ct st Th` en option (« ligatures conditionnelles », CSS `font-variant-ligatures: discretionary-ligatures`), pour un titre ou une carte. Classées serif dans le fichier (`OS/2` : « Oldstyle Serifs / Garalde », PANOSE empattements « Cove »). Contrôles passés à chaque version : les 18 contrôles de `outils/verifier.py`, OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
 
-Couverture : **Latin-1 complet** et **Europe centrale** : français, anglais, espagnol, allemand, portugais, italien, néerlandais, langues scandinaves, islandais, polonais, tchèque, slovaque, hongrois, croate, slovène, roumain, turc. Plus `œ Œ`, guillemets et tirets typographiques, `€ … ‹ › ‚ „`, ligatures `fi fl ff ffi ffl` ; 288 glyphes par police. Pas encore : langues baltes, grec, cyrillique.
+Couverture : **Latin-1 complet** et **Europe centrale** : français, anglais, espagnol, allemand, portugais, italien, néerlandais, langues scandinaves, islandais, polonais, tchèque, slovaque, hongrois, croate, slovène, roumain, turc. Plus `œ Œ`, guillemets et tirets typographiques, `€ … ‹ › ‚ „`, ligatures `fi fl ff ffi ffl` et `ct st Th` ; 291 glyphes par police. Pas encore : langues baltes, grec, cyrillique.
 
 ## Reconstruire
 

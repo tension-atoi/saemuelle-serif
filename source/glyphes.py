@@ -1384,6 +1384,67 @@ def fabriquer(P):
         D.chasse = (xs - sl, xl + sl)
         return xl + sl
 
+    # ---- LIGATURES ANCIENNES ct, st, Th (2.010 ; fonction OpenType dlig, à activer) ---------------------------
+    def corps_t(D, xt, ytop):
+        """Le t sans sa pointe : fût jusqu'à ytop (le pont s'y raccorde), queue et barre."""
+        montant(D, xt, XH * 0.28, ytop)
+        D.trait([(xt, XH * 0.28 + 40)] + arc(xt + 80, XH * 0.28, 80, XH * 0.28 - ey + ov, 180, 295)[1:])
+        D.rect(xt - sl * 1.0, XH - t, xt + sl * 1.2, XH)
+
+    def delie_haut(D, p0, xt):
+        """Pont des ligatures anciennes : un délié (plume ronde fine) qui part du haut de la lettre de gauche,
+        monte en une large courbe jusque près des ascendantes et redescend à la verticale dans le fût du t."""
+        yj = XH * 1.22
+        x0, y0 = max(plume_en(*p0), key=lambda q: q[0] - q[1] * 0.3)    # coin droit de la plume, pas son milieu
+        p0 = (x0 - fin_t * 0.4, y0); x0 = p0[0]
+        L = xt - x0; yh = ASC * 0.96 - fin_t
+        cle = [p0, (x0 + L * 0.12, y0 + (yh - y0) * 0.58), (x0 + L * 0.50, yh),
+               (xt - L * 0.07, yh - (yh - yj) * 0.30), (xt, yj + (yh - yj) * 0.28), (xt, yj)]
+        e = fin_t * 1.3
+        D.trait(spline_c2(cle, 24), a=e, b=e, n=16)
+        return yj
+
+    @def_("c_t")
+    def _(D):
+        """ct : le haut du c ne finit plus en goutte ; un délié s'en échappe, passe au-dessus et tombe dans le t."""
+        Wc = 400 * cu
+        cx, rx, ry = Wc / 2, Wc / 2 - ex, (XH + 2 * ov) / 2 - ey
+        xt = Wc + P["sb"] * 3.6 + sl
+        D.trait(arc(cx, XH / 2, rx, ry, 70, 318))
+        yj = delie_haut(D, pol(cx, XH / 2, rx, ry, 74), xt)
+        corps_t(D, xt, yj + 10)
+        return xt + sl * 1.2
+
+    @def_("s_t")
+    def _(D):
+        """st : même délié, qui part de l'épaule du s (le bec du haut disparaît)."""
+        Ws = 360 * cu; ratio, a0 = 0.25, 30
+        g, d, b_, h_ = ex, Ws - ex, -ov + ey, XH + ov - ey
+        Ps = lambda u, v: (g + u * (d - g), b_ + v * (h_ - b_))
+        ve = 1 - ratio; ca, sa = math.cos(math.radians(a0)), math.sin(math.radians(a0))
+        xt = Ws + P["sb"] * 3.6 + sl
+        cle = [Ps(0.84, 0.90), Ps(0.52, 1.0), Ps(0.0, ve), Ps(0.5, 0.5), Ps(1.0, 1 - ve), Ps(0.48, 0.0),
+               Ps(0.5 - 0.5 * ca, 1 - ve - ratio * sa)]
+        pts = spline_c2(cle, 24)
+        D.trait(pts)
+        x, y = pts[-1]; xb = x - ex * 0.55                                 # bec du bas, comme au s
+        D.poly(enveloppe(plume_en(x, y) + [(xb, y - ey * 0.6), (xb, y + bk * 0.4), (xb + t * 0.55, y + bk * 0.4)]))
+        yj = delie_haut(D, Ps(0.82, 0.92), xt)
+        corps_t(D, xt, yj + 10)
+        return xt + sl * 1.2
+
+    @def_("T_h", 0.3)
+    def _(D):
+        """Th : la barre du T file jusqu'au h, dont le fût s'arrête sous la barre (au lieu de monter plus haut)."""
+        WT = 580 * cu; xc = WT / 2
+        xh = WT - 30; xr = xh + 500 * cu - 2 * sl
+        D.rect(0, H - t, xh + w / 2, H); bec_bas(D, 0, H, gauche=True)
+        montant(D, xc, 0, H); pied(D, xc)
+        montant(D, xh, 0, H); pied(D, xh)
+        cy = arche(D, xh, xr)
+        montant(D, xr, 0, cy); pied(D, xr)
+        return xr + sl
+
     # ---- SIGNES AJOUTÉS EN 2.007 : © ® £ § ± -----------------------------------------------------------------
     def plume_fine(f):
         """Un Dessin dont la plume (inclinée) est réduite d'un facteur f : pour les lettres dans © et ®."""
