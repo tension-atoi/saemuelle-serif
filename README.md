@@ -5,6 +5,8 @@ Deux polices à empattements dans l'esprit **Garamond**, **dessinées en code** 
 - **Sæmuelle Serif Titre** : Garamond plein et contrasté, pour les titres et les logos.
 - **Sæmuelle Serif Texte** : Garamond plus léger et plus ouvert, pour les paragraphes et les prix.
 
+![Affiche : la famille Sæmuelle Serif en une image](docs/affiche.png)
+
 ![les deux polices en situation](docs/duo.png)
 
 | Titre | Texte |
@@ -34,6 +36,7 @@ pip install fonttools brotli skia-pathops pillow
 python3 source/construire.py                      # → fonts/ (les deux polices)
 python3 outils/verifier.py fonts/SaemuelleSerifTitre-Regular.ttf
 python3 outils/duo.py fonts docs/duo.png          # spécimen en situation
+python3 outils/affiche.py fonts docs/affiche.png  # affiche : toute la famille en une image
 ```
 
 Contrôles externes (facultatifs) : `pip install opentype-sanitizer fontbakery`, puis `python3 -m ots fonts/SaemuelleSerifTitre-Regular.ttf` et `fontbakery check-universal fonts/*.ttf`.
