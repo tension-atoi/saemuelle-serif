@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Fabrique les deux polices Sæmuelle Serif (Titre et Texte) : glyphes.py + fontes.py → fonts/*.ttf et *.woff2.
 Usage : python3 source/construire.py [dossier_de_sortie]"""
-import os, sys
+import math, os, sys
 from fontTools.agl import AGL2UV
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables import ttProgram
+Program = ttProgram.Program
 from fontTools.ttLib.removeOverlaps import removeOverlaps
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +20,7 @@ VERSION = "2.000"
 COPYRIGHT = 'Copyright 2026 Les auteurs de Sæmuelle Serif, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
-ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla"}
+ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla", "tilde", "ring"}
 COMPOSES = {
     "agrave": ("a", "grave"), "acircumflex": ("a", "circumflex"), "adieresis": ("a", "dieresis"),
     "eacute": ("e", "acute"), "egrave": ("e", "grave"), "ecircumflex": ("e", "circumflex"), "edieresis": ("e", "dieresis"),
@@ -34,6 +36,16 @@ COMPOSES = {
     "Ydieresis": ("Y", "dieresis"), "Ccedilla": ("C", "cedilla"),
 }
 
+# Latin-1 par composition : chaque base reçoit ses accents (aucun dessin de lettre nouveau)
+_LATIN = {"a": ("grave", "acute", "circumflex", "dieresis", "tilde", "ring"), "e": ("grave", "acute", "circumflex", "dieresis"),
+          "dotlessi": ("grave", "acute", "circumflex", "dieresis"), "o": ("grave", "acute", "circumflex", "dieresis", "tilde"),
+          "u": ("grave", "acute", "circumflex", "dieresis"), "y": ("acute", "dieresis"), "n": ("tilde",), "c": ("cedilla",)}
+for _b, _accs in _LATIN.items():
+    for _bb in ((_b, _b.upper()) if _b != "dotlessi" else ("dotlessi", "I")):
+        for _a in _accs:
+            _nom = ("i" if _bb == "dotlessi" else _bb) + _a
+            COMPOSES.setdefault(_nom, (_bb, _a))
+
 
 def contour(polys, dx=0):
     pen = TTGlyphPen(None)
@@ -44,6 +56,45 @@ def contour(polys, dx=0):
             pen.lineTo(q)
         pen.closePath()
     return pen.glyph()
+
+
+def lisser(font, angle_max=26.0, segment_max=50.0):
+    """Polygones → vraies courbes. Un sommet « doux » (peu de virage, segments courts) devient un point de contrôle
+    hors-courbe : TrueType place alors lui-même un point sur la courbe au milieu de chaque paire, et la suite de
+    points définit une B-spline quadratique. Les coins (virage net, ou bord droit long : empattements, fûts) restent
+    des points sur la courbe, donc des angles francs."""
+    from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
+    glyf = font["glyf"]
+    for nom in font.getGlyphOrder():
+        g = glyf[nom]
+        if g.isComposite() or g.numberOfContours <= 0:
+            continue
+        coords = list(g.coordinates); fins = list(g.endPtsOfContours)
+        nouveaux, nflags, nfins, debut = [], [], [], 0
+        for fin in fins:
+            P = coords[debut:fin + 1]; debut = fin + 1; n = len(P)
+            if n < 4:
+                nouveaux += P; nflags += [1] * n; nfins.append(len(nouveaux) - 1); continue
+            coin = []
+            for i in range(n):
+                a, b, c = P[i - 1], P[i], P[(i + 1) % n]
+                v1 = (b[0] - a[0], b[1] - a[1]); v2 = (c[0] - b[0], c[1] - b[1])
+                l1, l2 = math.hypot(*v1), math.hypot(*v2)
+                if l1 == 0 or l2 == 0:
+                    coin.append(True); continue
+                cos = (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)
+                ang = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
+                coin.append(ang > angle_max or l1 > segment_max or l2 > segment_max)
+            if any(coin):
+                k = coin.index(True)
+                P = P[k:] + P[:k]; coin = coin[k:] + coin[:k]
+            else:                                      # une courbe fermée sans aucun coin (un « o » parfait)
+                m = ((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2)
+                P = [m] + P[1:] + [P[0]]; coin = [True] + [False] * (n)
+            nouveaux += P; nflags += [1 if c else 0 for c in coin]; nfins.append(len(nouveaux) - 1)
+        g.coordinates = GlyphCoordinates([(round(x), round(y)) for x, y in nouveaux])
+        g.flags = bytearray(nflags); g.endPtsOfContours = nfins
+        g.recalcBounds(glyf)
 
 
 def construire(P, sortie):
@@ -64,6 +115,13 @@ def construire(P, sortie):
             if chasse:                          # f, j : une partie du dessin déborde volontairement
                 x0, x1 = chasse
             glyphes[nom], largeurs[nom] = contour(polys, m - x0), round(x1 - x0 + 2 * m)
+
+    # signes mathématiques : même chasse, centrés (comme dans toute police bien faite)
+    MATH = ("plus", "equal", "less", "greater", "multiply", "divide")
+    cible = max(largeurs[n_] for n_ in MATH)
+    for n_ in MATH:
+        xs_ = [x for p_ in dessins[n_][0] for x, _ in p_]
+        glyphes[n_], largeurs[n_] = contour(dessins[n_][0], (cible - (max(xs_) - min(xs_))) / 2 - min(xs_)), cible
 
     # œ / Œ : on colle deux dessins, le flanc droit du premier sur le flanc gauche du second
     for nom, (g1, g2) in {"oe": ("o", "e"), "OE": ("O", "E")}.items():
@@ -139,9 +197,11 @@ def construire(P, sortie):
         "uniqueFontIdentifier": f"{VERSION};{P['ps']}", "fullName": P["nom"], "version": f"Version {VERSION}",
         "psName": P["ps"], "licenseDescription": LICENCE, "licenseInfoURL": "https://openfontlicense.org",
         "description": "Police à empattements dessinée en code (plume large). Licence OFL 1.1.",
-    })
-    fb.setupOS2(sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
-                sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400)
+    }, mac=False)
+    fb.setupOS2(version=4, sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
+                sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400,
+                fsSelection=0x00C0, ulCodePageRange1=0x00000001, ulCodePageRange2=0)   # Regular + USE_TYPO_METRICS ; Latin 1 (cp1252)
+    fb.updateHead(fontRevision=float(VERSION))
     fb.setupPost()
     os.makedirs(sortie, exist_ok=True)
     chemin = os.path.join(sortie, P["fichier"] + ".ttf")
@@ -153,8 +213,15 @@ def construire(P, sortie):
             font["hmtx"][n] = (font["hmtx"][n][0], getattr(g, "xMin", 0))
     f = TTFont(chemin); caler_marges(f); f.save(chemin)
     f = TTFont(chemin); removeOverlaps(f); caler_marges(f)
+    lisser(f); caler_marges(f)
     # --- GSUB : ligatures ; GPOS : crénage mesuré sur les contours (voir crenage.py)
     lettres = {c: ("U" if c.isupper() else "l") for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"}
+    for n_ in ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"):
+        lettres[n_] = "d"
+    for n_ in ("period", "comma", "colon", "semicolon", "quotesingle", "quotedbl", "quoteright", "quoteleft", "quotedblleft",
+               "quotedblright", "hyphen", "endash", "emdash", "parenleft", "parenright", "guillemotleft", "guillemotright",
+               "guilsinglleft", "guilsinglright", "exclam", "question", "ellipsis"):
+        lettres[n_] = "p"
     classes = {c: [c] for c in lettres}
     for nom_c, (base, _) in COMPOSES.items():
         classes["i" if base == "dotlessi" else base].append(nom_c)
@@ -171,7 +238,16 @@ def construire(P, sortie):
            "feature liga {\n    sub f f i by f_f_i;\n    sub f f l by f_f_l;\n    sub f f by f_f;\n"
            "    sub f i by f_i;\n    sub f l by f_l;\n} liga;\n"
            "feature kern {\n" + "\n".join(lignes) + "\n} kern;\n")
+    larg = lambda n_: f["hmtx"][n_][0]
+    carets = "".join(f"    LigatureCaretByPos {n_} {' '.join(str(round(larg(n_) * (k + 1) / m)) for k in range(m - 1))};\n"
+                     for n_, m in (("f_f", 2), ("f_i", 2), ("f_l", 2), ("f_f_i", 3), ("f_f_l", 3)))
+    bases = " ".join(g_ for g_ in f.getGlyphOrder() if g_ not in ("f_f", "f_i", "f_l", "f_f_i", "f_f_l") and g_ != ".notdef")
+    fea += "table GDEF {\n    GlyphClassDef [" + bases + "], [f_f f_i f_l f_f_i f_f_l], , ;\n" + carets + "} GDEF;\n"
     addOpenTypeFeaturesFromString(f, fea)
+    # gasp : lissage (niveaux de gris) activé à toutes les tailles ; prep : contrôle de suppression des trous « smart dropout »
+    gasp = newTable("gasp"); gasp.version = 1; gasp.gaspRange = {0xFFFF: 0x000F}; f["gasp"] = gasp
+    prep = newTable("prep"); prep.program = Program(); prep.program.fromBytecode(bytes([0xB8, 0x01, 0xFF, 0x85, 0xB0, 0x04, 0x8D])); f["prep"] = prep
+    f["OS/2"].recalcUnicodeRanges(f)
     print(f"  crénage : {len(kern)} paires de base, {len(lignes)} paires de glyphes ; 5 ligatures")
     f["head"].flags |= 0b11
     f.save(chemin)

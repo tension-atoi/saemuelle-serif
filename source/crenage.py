@@ -52,11 +52,25 @@ def ecart_min(pa, adv_a, pb):
     return min(v) if v else None
 
 
+def espace_lignes(pa, adv_a, pb, lignes):
+    """Comme espace(), mais sur des lignes choisies (celles où la ponctuation a de l'encre)."""
+    tot = 0.0
+    for y in lignes:
+        tot += min(CAP, adv_a - pa[y][1] + pb[y][0]) if (y in pa and y in pb) else CAP
+    return tot / len(lignes)
+
+
 def paires(font, lettres, hauteurs):
-    """lettres : {nom_de_base: 'U' ou 'l'}. hauteurs : (H, XH). Renvoie {(a, b): valeur}."""
+    """lettres : {nom: type}, type = 'U' majuscule, 'l' minuscule, 'd' chiffre, 'p' ponctuation.
+    Pour les lettres et chiffres : espace perçu comparé à n-n ou H-H.
+    Pour la ponctuation : on ne regarde que les lignes où le signe a de l'encre, et on compare au même signe
+    placé contre H (ou n) : « T. », « V, », « « A », « 1. » se resserrent, « H. » ne bouge pas."""
     H, XH = hauteurs
     adv = {n: font["hmtx"][n][0] for n in lettres}
     prof = {n: profil(font, n) for n in lettres}
+    prof["H"], prof["n"] = prof.get("H") or profil(font, "H"), prof.get("n") or profil(font, "n")
+    adv["H"], adv["n"] = font["hmtx"]["H"][0], font["hmtx"]["n"][0]
+    plein = {"U": "U", "d": "U", "l": "l"}
 
     def zone(ta, tb):
         return XH if (ta == "l" and tb == "l") else H
@@ -67,13 +81,26 @@ def paires(font, lettres, hauteurs):
     sortie = {}
     for a, ta in lettres.items():
         for b, tb in lettres.items():
-            e = espace(prof[a], adv[a], prof[b], zone(ta, tb))
-            k = FORCE * (ref[(ta, tb)] - e)
-            k = max(MIN, min(MAX, k))
-            m = ecart_min(prof[a], adv[a], prof[b])
+            if ta == "p" and tb == "p":
+                continue
+            if ta == "p" or tb == "p":
+                autre = b if ta == "p" else a
+                modele = "H" if plein[lettres[autre]] == "U" else "n"
+                if ta == "p":
+                    lignes = sorted(prof[a]); e = espace_lignes(prof[a], adv[a], prof[b], lignes)
+                    r = espace_lignes(prof[a], adv[a], prof[modele], lignes); m = ecart_min(prof[a], adv[a], prof[b])
+                else:
+                    lignes = sorted(prof[b]); e = espace_lignes(prof[a], adv[a], prof[b], lignes)
+                    r = espace_lignes(prof[modele], adv[modele], prof[b], lignes); m = ecart_min(prof[a], adv[a], prof[b])
+            else:
+                pta, ptb = plein[ta], plein[tb]
+                e = espace(prof[a], adv[a], prof[b], zone(pta, ptb))
+                r = ref[(pta, ptb)]; m = ecart_min(prof[a], adv[a], prof[b])
+            k = max(MIN, min(MAX, FORCE * (r - e)))
+            k = int(round(k / 5.0)) * 5
             if m is not None:
                 k = max(k, GARDE - m)           # jamais plus près que GARDE
-            k = int(round(k / 5.0)) * 5
+                k = int(round(k / 5.0)) * 5
             if abs(k) >= 10:
                 sortie[(a, b)] = k
     return sortie

@@ -23,9 +23,9 @@ h1, h2 { font-family: "Sæmuelle Serif Titre", serif; }
 body   { font-family: "Sæmuelle Serif Texte", serif; }
 ```
 
-Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page.
+Ligatures `fi fl ff ffi ffl` et crénage inclus (tables `GSUB`/`GPOS`), actifs par défaut dans les navigateurs et logiciels de mise en page. Contrôles passés : OTS (filtre de Chrome/Firefox), Font Bakery `check-universal` (0 échec).
 
-Couverture : A–Z a–z 0–9, ponctuation courante, `& · $ € « » — –`, accents français, `œ Œ æ Æ`.
+Couverture : Latin-1 complet (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, chiffres, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | ~ ^ ° × ÷ … « » ‘ “ ” ¡ ¿ & $ €`).
 
 ## Reconstruire
 
@@ -35,6 +35,8 @@ python3 source/construire.py                      # → fonts/ (les deux polices
 python3 outils/verifier.py fonts/SaemuelleSerifTitre-Regular.ttf
 python3 outils/duo.py fonts docs/duo.png          # spécimen en situation
 ```
+
+Contrôles externes (facultatifs) : `pip install opentype-sanitizer fontbakery`, puis `python3 -m ots fonts/SaemuelleSerifTitre-Regular.ttf` et `fontbakery check-universal fonts/*.ttf`.
 
 ## Le nom
 

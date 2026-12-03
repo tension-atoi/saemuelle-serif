@@ -9,7 +9,9 @@ def test(ok, msg):
     if not ok: echecs.append(msg)
 
 TEXTE = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?'\"-()/$€«»—–’"
-         "àâäéèêëîïôöùûüÿçÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇœŒæÆ&·\u00a0")
+         "àâäéèêëîïôöùûüÿçÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇœŒæÆ&·\u00a0"
+         "@%#+=*_[]{}<>|\\~^°×÷…‘“”‚„‹›¡¿ßøØ"
+         "áãåíìñóòõúýÁÀÃÅÍÌÑÓÒÕÚÝ")
 manque = sorted({c for c in TEXTE if ord(c) not in cm})
 test(not manque, f"tous les caractères du jeu de base sont couverts {('— manque : ' + ''.join(manque)) if manque else ''}")
 test(f.getGlyphOrder()[0] == ".notdef", "le glyphe 0 est .notdef")
@@ -32,4 +34,18 @@ feats = {fr.FeatureTag for t in ("GSUB", "GPOS") if t in f for fr in f[t].table.
 test({"liga", "kern"} <= feats, "tables GSUB (liga) et GPOS (kern) présentes")
 test(all(n in f.getGlyphOrder() for n in ("f_f", "f_i", "f_l", "f_f_i", "f_f_l")), "les 5 glyphes de ligature existent")
 test(all(ord(c) in cm for c in "\ufb00\ufb01\ufb02\ufb03\ufb04"), "ligatures de présentation ﬀ ﬁ ﬂ ﬃ ﬄ dans la cmap")
+def valeur_kern(a, b):
+    ga, gb = cm[ord(a)], cm[ord(b)]
+    for lk in f["GPOS"].table.LookupList.Lookup:
+        for st in lk.SubTable:
+            st = getattr(st, "ExtSubTable", st)
+            if st.Format == 1 and ga in st.Coverage.glyphs:
+                for pvr in st.PairSet[st.Coverage.glyphs.index(ga)].PairValueRecord:
+                    if pvr.SecondGlyph == gb:
+                        return pvr.Value1.XAdvance
+    return 0
+test(all(valeur_kern(a, b) < 0 for a, b in ("AV", "To", "Yo", "T.", "V,")), "crénage négatif pour AV To Yo T. V,")
+test("gasp" in f and "prep" in f, "tables gasp et prep présentes (lissage)")
+test(f["OS/2"].fsSelection & 0x40 and f["OS/2"].fsSelection & 0x80, "OS/2 : fsSelection REGULAR + USE_TYPO_METRICS")
+test(abs(f["head"].fontRevision - 2.0) < 1e-6, "head.fontRevision = version du nom")
 sys.exit(1 if echecs else 0)

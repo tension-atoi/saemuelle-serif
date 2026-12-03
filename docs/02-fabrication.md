@@ -7,7 +7,7 @@
 | Plein (`w`) · délié le plus fin (`2×nb`) | 100 · 22 | 70 · 30 |
 | Axe (inclinaison de la plume `ang`) | 22° | 22° |
 | Capitales / minuscules / ascendantes | 650 / 405 / 720 | 650 / 425 / 720 |
-| Fichier | `SaemuelleSerifTitre-Regular.ttf` (40,1 Ko) · `.woff2` (12,8 Ko) | `SaemuelleSerifTexte-Regular.ttf` (41,8 Ko) · `.woff2` (13,2 Ko) |
+| Fichier | `SaemuelleSerifTitre-Regular.ttf` (61,4 Ko) · `.woff2` (17,8 Ko) | `SaemuelleSerifTexte-Regular.ttf` (63,9 Ko) · `.woff2` (18,4 Ko) |
 
 Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui associe Cormorant Garamond (titres fins) et EB Garamond (texte). **Aucun contour n'est tiré de ces polices** : elles n'ont servi que de direction d'ambiance.
 
@@ -37,16 +37,16 @@ source/fontes.py     ← 2 jeux de paramètres (Titre, Texte)
 source/glyphes.py    ← 1 recette par glyphe : montants, panses, arcs, empattements, accents
 source/moteur.py     ← la plume : balayage, enveloppes convexes, découpe, ellipses
         │
-source/crenage.py    ← mesure l'espace perçu entre chaque paire de lettres → valeurs de crénage
+source/crenage.py    ← mesure l'espace perçu entre chaque paire (lettres, chiffres, ponctuation) → valeurs de crénage
 source/construire.py ← polygones → contours TrueType → fusion (skia-pathops)
         │               → accents composites, œ/Œ, .notdef → 10 tables → TTF + WOFF2
         ▼
-fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regular.{ttf,woff2}   (132 glyphes chacune, avec GSUB + GPOS)
+fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regular.{ttf,woff2}   (189 glyphes chacune, avec GSUB + GPOS + GDEF)
 ```
 
 ## Ce que l'œil a corrigé (journal de mise au point)
 
-Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond ; 12 à 15 : reprises de G, K, k, R, 5 et des accents.)
+Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond ; 12 à 15 : reprises de G, K, k, R, 5 et des accents ; 16 à 20 : dernière passe.)
 
 1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait : avec un plein épais, l'empattement ne débordait presque pas. Il est maintenant mesuré depuis le *bord* (`se`).
 2. **Trous après `t` et `f`.** Les largeurs étaient fixées à la main. Elles sont maintenant **calculées sur le dessin réel** (boîte englobante + marges).
@@ -86,6 +86,14 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
 
 **Piège rencontré.** Mon premier rendu de contrôle ignorait les trous (le `o` sortait plein, le `é` disparaissait) : les contours composites et les contreformes ont besoin du bon remplissage. Le test fiable est de laisser HarfBuzz faire (Pillow avec `Layout.RAQM`) et de comparer `-kern -liga` à la version complète.
 
+## Dernière passe avant publication
+
+16. **`G` et `J`/`j` : encoches.** À la jonction arc / fût, le fût s'arrêtait à plat au bord de la courbe. Il descend maintenant de 10-18 unités *dans* la courbe, dont le bord extérieur est calé exactement sur le sien (`cj = xj - rxh + (w/2 - ex)`). Le congé sous la barre du `G` a disparu : il faisait un crochet parasite.
+17. **Symboles et Latin-1.** 40 glyphes de plus, sans lettre redessinée : les accents `tilde` et `ring` sont nouveaux, tout le reste est de la **composition** (`á ã å ñ õ ý`…, tableau `_LATIN` de `construire.py`). `ß`, `ø/Ø`, `@ % #`, accolades, guillemets bas et hauts sont dessinés. `¡ ¿` sont `! ?` retournés. Les signes `+ = < > × ÷` partagent la même chasse, centrés, sinon Font Bakery s'en plaint (et un `=` décalé se voit dans une formule).
+18. **Crénage étendu.** Pour la ponctuation, comparer des silhouettes entières ne marche pas : une virgule n'occupe que ses lignes du bas. On ne mesure donc que **les lignes où le signe a de l'encre**, contre le même signe posé près d'un `H` (ou d'un `n`) : `T.` et `V,` se resserrent (la virgule est sous le bras du `T`), `H.` ne bouge pas. Les chiffres se crénent comme des capitales. Au total environ 4 200 paires de base.
+19. **De vraies courbes.** Les contours étaient des polygones à pas de 6°. La fonction `lisser()` reclasse chaque sommet : **coin** si le virage dépasse 26° ou si un segment voisin est long (> 50 : bords droits, empattements), **point de contrôle** sinon. TrueType place alors lui-même le point de la courbe au milieu de chaque paire de points de contrôle : c'est une B-spline quadratique, sans ajouter un seul point. Rendu vérifié sur `S æ Q g é & @` : plus aucune facette ; les coins restent francs.
+20. **Ce que disent OTS et Font Bakery**, corrigé : OS/2 en version 4, `fsSelection` (Regular + USE_TYPO_METRICS), `ulCodePageRange1` (Latin 1), `head.fontRevision` aligné sur la version du nom, noms Mac supprimés (platform 1, inutiles), tables `gasp` et `prep`, table `GDEF` avec classes de glyphes et **positions du curseur dans les ligatures** (cliquer au milieu d'un `ffi` place le curseur entre `f` et `f`, pas devant ou derrière).
+
 ## Le nom : Sæmuelle Serif
 
 - **æ** (U+00E6) est une vraie lettre, pas un effet graphique : il se tape, se cherche et se copie comme tel.
@@ -103,9 +111,11 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 
 ## Limites connues / suites possibles
 
-- **Crénage seulement entre lettres** : pas de paires avec chiffres, ponctuation ou guillemets (`1.`, `« A`).
+- **Crénage optique, pas manuel** : aucune paire n'a été corrigée à la main ; des cas particuliers (`Th`, `Ty` en italique, chiffres proportionnels) mériteraient un coup d'œil humain.
+- **Chiffres tous de même chasse ?** Non : ils sont proportionnels, pas tabulaires (un `1` est plus étroit). Une fonction `tnum` est une suite possible.
 - **Ligatures limitées à f** : `fi fl ff ffi ffl`. Pas de `ct`, `st` ni de `Th`.
 - **Contours polygonaux** : les courbes sont faites de petits segments (tous les 6°), invisibles à l'usage mais pas « purs ». Une étape suivante serait d'en tirer de vraies courbes quadratiques.
 - **Pas de hinting**, un seul style chacune (pas d'italique ni de gras).
-- Couverture : A–Z a–z 0–9, ponctuation courante, `& · $ € « » — –`, accents français, `œ Œ æ Æ`. Manquent `@ % # + = * _ [ ] { }` et les autres langues.
-- Validation faite : `outils/verifier.py` (10 contrôles), aller-retour `ttx`, rendu FreeType. Non faite : Font Bakery / OTS.
+- Couverture : Latin-1 complet (accents français, espagnols, allemands, portugais, scandinaves de base), `œ Œ æ Æ ß ø Ø`, ponctuation et symboles courants (`@ % # + = * _ [ ] { } < > | \\ ~ ^ ° × ÷ … ‘ “ ” ‚ „ ‹ › ¡ ¿`). Manquent : polonais, tchèque, turc, grec, cyrillique, `© ®`, indices/exposants, flèches.
+- Validation faite : `outils/verifier.py` (17 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`) : 0 échec, 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin inhabituel).
+- **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.

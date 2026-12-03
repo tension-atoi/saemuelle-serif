@@ -14,7 +14,7 @@ Ce qui fait « Garamond » ici :
   - petite hauteur d'x, ascendantes plus hautes que les capitales.
 """
 import math
-from moteur import Dessin, arc, pol, coupe_y
+from moteur import Dessin, arc, pol, coupe_y, horaire
 
 
 def fabriquer(P):
@@ -315,7 +315,6 @@ def fabriquer(P):
         xr = xe + ef * 0.2
         montant(D, xr, ye - 30, ys, ef)                                              # fût droit, noyé dans la panse
         D.rect(xr - ef / 2 - se * 1.2, ys - ts, xr + ef / 2, ys)                     # barre : empattement tourné vers la gauche
-        conge(D, xr - ef / 2, ys - ts, -1, -1, min(BL, se * 1.2))
         return W
 
     @def_("D")
@@ -360,10 +359,11 @@ def fabriquer(P):
         W = 380 * cu; xj = W - sl
         rxh, ryh = W * 0.36, 120
         cy = -110 + ey + ryh
-        montant(D, xj, cy, H); tete(D, xj, H)
-        D.trait(arc(xj - rxh, cy, rxh, ryh, 12, -150))
-        x, y = pol(xj - rxh, cy, rxh, ryh, -150)
-        goutte(D, x + w * 0.05, y + w * 0.12, w * 0.30)                  # petite goutte au lieu du bout de plume brut
+        montant(D, xj, cy - 10, H); tete(D, xj, H)
+        cj = xj - rxh + (w / 2 - ex)                                     # le bord extérieur de la courbe prolonge exactement le fût
+        D.trait(arc(cj, cy, rxh, ryh, 4, -150))
+        x, y = pol(cj, cy, rxh, ryh, -150)
+        goutte(D, x + w * 0.02, y + w * 0.16, w * 0.34)                  # petite goutte au lieu du bout de plume brut
         return W
 
     @def_("U")
@@ -424,9 +424,10 @@ def fabriquer(P):
         xj = sl + 30
         rxh, ryh = 90, 85
         cy = -DS + ey + ryh
-        tige(D, xj, cy, XH)
-        D.trait(arc(xj - rxh, cy, rxh, ryh, 12, -160))
-        goutte(D, xj - 2 * rxh + 16, cy - ryh * 0.30, w * 0.40)
+        tige(D, xj, cy - 10, XH)
+        cj = xj - rxh + (w / 2 - ex)
+        D.trait(arc(cj, cy, rxh, ryh, 4, -160))
+        goutte(D, cj - rxh + 16, cy - ryh * 0.30, w * 0.40)
         point(D, xj + 4, y_point)
         D.chasse = (xj - w / 2 - se * 1.25, xj + w / 2)
         return xj + sl
@@ -906,6 +907,217 @@ def fabriquer(P):
     def _(D):
         return P["space"]
 
+    # ---- SYMBOLES ET SIGNES SUPPLÉMENTAIRES ------------------------------------------------------------------
+    YC = XH * 0.52 + t * 0.5                       # l'axe des signes mathématiques : celui du trait d'union
+    fin_t = max(t * 0.62, 17)                      # plume ronde fine pour les anneaux et petits signes
+
+    def miroir(D, W):
+        D.polys = [horaire([(W - x, y) for x, y in p]) for p in D.polys]
+
+    def retourne(D, W):
+        ys = [y for p in D.polys for _, y in p]
+        D.tourne180(W, min(ys) + max(ys))
+
+    @def_("plus")
+    def _(D):
+        W = 440 * cu; r = W / 2 - 40
+        D.rect(40, YC - t * 0.5, W - 40, YC + t * 0.5)
+        D.rect(W / 2 - t * 0.55, YC - r, W / 2 + t * 0.55, YC + r); return W
+
+    @def_("equal")
+    def _(D):
+        W = 440 * cu
+        for dy in (-56, 56):
+            D.rect(40, YC + dy - t * 0.5, W - 40, YC + dy + t * 0.5)
+        return W
+
+    @def_("multiply")
+    def _(D):
+        W = 440 * cu; r = W / 2 - 70
+        D.ligne((W / 2 - r, YC - r), (W / 2 + r, YC + r), dt * 1.1, ext0=False, ext1=False)
+        D.ligne((W / 2 - r, YC + r), (W / 2 + r, YC - r), dt * 1.1, ext0=False, ext1=False); return W
+
+    @def_("divide")
+    def _(D):
+        W = 440 * cu
+        D.rect(40, YC - t * 0.5, W - 40, YC + t * 0.5)
+        point(D, W / 2, YC + 100, r_pt * 0.85); point(D, W / 2, YC - 100, r_pt * 0.85); return W
+
+    @def_("less")
+    def _(D):
+        W = 440 * cu; h = XH * 0.34
+        D.trait([(W - 50, YC + h), (50, YC), (W - 50, YC - h)]); return W
+
+    @def_("greater")
+    def _(D):
+        W = 440 * cu; h = XH * 0.34
+        D.trait([(50, YC + h), (W - 50, YC), (50, YC - h)]); return W
+
+    @def_("asterisk")
+    def _(D):
+        W = 330 * cu; cy = H - 150; r = 105
+        for a in (90, 30, -30):
+            c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+            D.ligne((W / 2 - c * r, cy - sn * r), (W / 2 + c * r, cy + sn * r), t * 1.25, ext0=False, ext1=False)
+        return W
+
+    @def_("underscore", 0.3)
+    def _(D):
+        W = 520 * cu; D.rect(0, -95, W, -95 + t); return W
+
+    @def_("bar")
+    def _(D):
+        D.rect(0, -170, t * 1.1, H + 40); return t * 1.1
+
+    @def_("backslash", 0.2)
+    def _(D):
+        W = 380 * cu; D.ligne((0, H + 40), (W, -60), dt * 1.4, -60, H + 40); return W
+
+    @def_("bracketleft")
+    def _(D):
+        W = 280; e = t * 1.15
+        D.rect(60, -120, 60 + e, H + 70)
+        D.rect(60, H + 70 - t * 0.9, W, H + 70); D.rect(60, -120, W, -120 + t * 0.9); return W
+
+    @def_("bracketright")
+    def _(D):
+        W = 280; e = t * 1.15
+        D.rect(60, -120, 60 + e, H + 70)
+        D.rect(60, H + 70 - t * 0.9, W, H + 70); D.rect(60, -120, W, -120 + t * 0.9)
+        miroir(D, W + 60); return W
+
+    def accolade(D, W):
+        r = 70; xm = W * 0.60; ym = H * 0.5 - 25; hy = H + 70
+        haut = arc(xm + r, hy - r, r, r, 90, 180) + arc(xm - r, ym + r, r, r, 0, -90) + [(W * 0.14, ym)]
+        bas = [(x, 2 * ym - y) for x, y in haut]
+        D.trait(haut[:1] + [(W - 40, hy)] + haut); D.trait(bas)
+
+    @def_("braceleft")
+    def _(D):
+        W = 330; accolade(D, W); return W
+
+    @def_("braceright")
+    def _(D):
+        W = 330; accolade(D, W); miroir(D, W); return W
+
+    @def_("asciitilde")
+    def _(D):
+        W = 480 * cu
+        D.trait([(60 + (W - 120) * u / 24, YC + 42 * math.sin(2 * math.pi * u / 24)) for u in range(25)]); return W
+
+    @def_("asciicircum")
+    def _(D):
+        W = 440 * cu
+        D.trait([(60, H - 190), (W / 2, H - 10), (W - 60, H - 190)]); return W
+
+    @def_("degree")
+    def _(D):
+        D.trait(arc(75, H - 85, 62, 62, 0, 360), a=fin_t, b=fin_t, n=14); return 150
+
+    @def_("percent")
+    def _(D):
+        W = 780 * cu; R = 100
+        D.trait(arc(R + 40, H - R - 30, R, R * 1.1, 0, 360), a=fin_t, b=fin_t, n=14)
+        D.trait(arc(W - R - 40, R * 1.1 + 30, R, R * 1.1, 0, 360), a=fin_t, b=fin_t, n=14)
+        D.ligne((120, -10), (W - 120, H + 10), dt * 1.2, 0, H); return W
+
+    @def_("numbersign")
+    def _(D):
+        W = 560 * cu
+        D.ligne((190, 0), (250, H), t * 1.25, 0, H); D.ligne((330, 0), (390, H), t * 1.25, 0, H)
+        D.rect(40, H * 0.34 - t * 0.5, W - 40, H * 0.34 + t * 0.5); D.rect(40, H * 0.66 - t * 0.5, W - 40, H * 0.66 + t * 0.5)
+        return W
+
+    @def_("at")
+    def _(D):
+        W = 820 * cu; cx, cy = W / 2, H * 0.40
+        rx, ry = W / 2 - ex, (H * 0.52) - ey
+        D.trait(arc(cx, cy, rx, ry, -22, 300))                                     # grand cercle ouvert en bas à droite
+        ri = H * 0.21
+        D.trait(arc(cx - 20, cy - 10, ri * 1.05, ri, 0, 360), a=fin_t, b=fin_t, n=14)   # le petit rond (le a)
+        D.rect(cx - 20 + ri * 1.05 - fin_t * 0.9, cy - 10 - ri * 0.95, cx - 20 + ri * 1.05 + fin_t * 0.9, cy + ri * 1.2)  # sa tige
+        D.trait([(cx - 20 + ri * 1.05, cy - 10 - ri * 0.95), (cx + rx * 0.62, cy - ry * 0.52), (cx + rx * 0.92, cy - ry * 0.5)], a=fin_t, b=fin_t, n=12)   # sa queue rejoint le grand cercle
+        return W
+
+    @def_("ellipsis")
+    def _(D):
+        g = r_pt * 2.9
+        for i in range(3):
+            point(D, r_pt + i * g, r_pt)
+        return 2 * r_pt + 2 * g
+
+    @def_("quoteleft")
+    def _(D):
+        virgule(D, H - 2 * r_pt); retourne(D, 2 * r_pt); return 2 * r_pt
+
+    @def_("quotedblright")
+    def _(D):
+        for i in range(2):
+            D.ox = i * r_pt * 3.4; virgule(D, H - 2 * r_pt)
+        D.ox = 0; return r_pt * 5.4
+
+    @def_("quotedblleft")
+    def _(D):
+        for i in range(2):
+            D.ox = i * r_pt * 3.4; virgule(D, H - 2 * r_pt)
+        D.ox = 0; retourne(D, r_pt * 5.4); return r_pt * 5.4
+
+    @def_("quotesinglbase")
+    def _(D):
+        virgule(D, 0); return 2 * r_pt
+
+    @def_("quotedblbase")
+    def _(D):
+        for i in range(2):
+            D.ox = i * r_pt * 3.4; virgule(D, 0)
+        D.ox = 0; return r_pt * 5.4
+
+    @def_("guilsinglleft")
+    def _(D):
+        chevron(D, 30, 140, XH * 0.50, -1); return 170
+
+    @def_("guilsinglright")
+    def _(D):
+        chevron(D, 30, 140, XH * 0.50, 1); return 170
+
+    @def_("exclamdown")
+    def _(D):
+        G["exclam"]; xc = r_pt
+        D.poly([(xc - w * 0.50, H), (xc + w * 0.50, H), (xc + t * 0.35, H * 0.27), (xc - t * 0.35, H * 0.27)])
+        point(D, xc, r_pt); D.tourne180(2 * r_pt, H); return 2 * r_pt
+
+    @def_("questiondown")
+    def _(D):
+        p_, W_, _, _ = G["question"]()
+        D.polys += p_; D.tourne180(W_, H); return W_
+
+    @def_("germandbls", 0.5)
+    def _(D):
+        xs = sl + 10
+        ym = XH * 0.54                                                      # là où les deux ventres se rejoignent
+        rxu, ryu = 190 - ex, (ASC - ym) / 2 - ey
+        xu, yu = xs + 190, ASC - ey - ryu
+        rxl, ryl = 175 - ex, (ym + ov) / 2 - ey
+        a_fin, a_deb = -78, 104                                              # fin du haut, début du bas
+        jx, jy = pol(xu, yu, rxu, ryu, a_fin)
+        xl = jx - rxl * math.cos(math.radians(a_deb)); yl = jy - ryl * math.sin(math.radians(a_deb))
+        tige(D, xs, 0, ASC); pied(D, xs)
+        D.trait(arc(xu, yu, rxu, ryu, 180, a_fin))                           # le haut : part du fût et redescend
+        D.trait(arc(xl, yl, rxl, ryl, a_deb, -165))                          # le bas : repart du milieu, fait le ventre
+        ex_, ey_ = pol(xl, yl, rxl, ryl, -165)
+        goutte(D, ex_ + 4, ey_ + w * 0.1, w * 0.38)
+        return xs + 360
+
+    @def_("oslash")
+    def _(D):
+        p_, W_, _, _ = G["o"]()
+        D.polys += p_; D.ligne((-14, -26), (W_ + 14, XH + 26), dt * 1.1, -28, XH + 28, ext0=False, ext1=False); return W_
+
+    @def_("Oslash")
+    def _(D):
+        p_, W_, _, _ = G["O"]()
+        D.polys += p_; D.ligne((-14, -26), (W_ + 14, H + 26), dt * 1.2, -30, H + 30, ext0=False, ext1=False); return W_
+
     # ---- ACCENTS (centrés sur x = 0, posés SUR la ligne y = 0 ; construire.py les monte au-dessus de la lettre) ----
     ah = 128                                   # hauteur des accents
     tw = max(w * 0.5, 30) + 12                 # largeur du haut de l'aigu / du grave
@@ -928,6 +1140,15 @@ def fabriquer(P):
     def _(D):
         rp = max(w * 0.42, 27); yy = rp + 8
         D.trait([(-74, yy)], a=rp, b=rp); D.trait([(74, yy)], a=rp, b=rp); return 0
+
+    @def_("tilde")
+    def _(D):
+        D.trait([(-92 + 184 * u / 20, ah * 0.46 + 30 * math.sin(2 * math.pi * u / 20)) for u in range(21)],
+                a=max(w * 0.28, 15), b=max(t * 0.5, 10), n=12); return 0
+
+    @def_("ring")
+    def _(D):
+        D.trait(arc(0, ah * 0.5, 40, 40, 0, 360), a=max(t * 0.6, 15), b=max(t * 0.6, 15), n=14); return 0
 
     @def_("cedilla")
     def _(D):
