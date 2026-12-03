@@ -14,7 +14,7 @@ Ce qui fait « Garamond » ici :
   - petite hauteur d'x, ascendantes plus hautes que les capitales.
 """
 import math
-from moteur import Dessin, arc, pol
+from moteur import Dessin, arc, pol, coupe_y
 
 
 def fabriquer(P):
@@ -76,6 +76,23 @@ def fabriquer(P):
     def montant(D, xs, y0, y1, ep=None):
         ep = w if ep is None else ep
         D.rect(xs - ep / 2, y0, xs + ep / 2, y1)
+
+    def branche(D, pied_xy, ep, a0, a1, ymin, u=0.5):
+        """Jambe de K/k : part du pied (sur la ligne de base) et s'arrête SUR l'axe du bras a0→a1 (au point u).
+        Le bout est coupé le long du bras, donc entièrement noyé dans le bras : aucun ergot qui dépasse."""
+        ax, ay = a1[0] - a0[0], a1[1] - a0[1]
+        jx, jy = a0[0] + ax * u, a0[1] + ay * u
+        dx, dy = jx - pied_xy[0], jy - pied_xy[1]; L = math.hypot(dx, dy); dx, dy = dx / L, dy / L
+        nx, ny = -dy * ep / 2, dx * ep / 2
+
+        def coupe_bras(px, py):                       # intersection de la droite (p, direction d) avec l'axe du bras
+            den = dx * ay - dy * ax
+            k = ((a0[0] - px) * ay - (a0[1] - py) * ax) / den
+            return (px + dx * k, py + dy * k)
+        q1, q2 = coupe_bras(pied_xy[0] + nx, pied_xy[1] + ny), coupe_bras(pied_xy[0] - nx, pied_xy[1] - ny)
+        bas = 40                                      # on prolonge sous la ligne de base puis on coupe net à ymin
+        b1 = (pied_xy[0] + nx - dx * bas, pied_xy[1] + ny - dy * bas); b2 = (pied_xy[0] - nx - dx * bas, pied_xy[1] - ny - dy * bas)
+        D.poly(coupe_y([b1, q1, q2, b2], ymin, None))
 
     def tige(D, xs, y0, ytop, ep=None):
         """Fût de minuscule coiffé d'une tête en biseau (le haut monte vers la droite)."""
@@ -225,9 +242,10 @@ def fabriquer(P):
     def _(D):
         W = 640 * cu; xs = sl
         montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H)
-        ym = H * 0.34
-        D.ligne((xs + w / 2 - 4, ym), (W - sl, H), dt, 0, H, ext0=False)
-        D.ligne((W * 0.36, ym + (H - ym) * 0.38), (W - sl * 0.7, 0), dw, 0, H, ext0=False)
+        ym = H * 0.36
+        bras0, bras1 = (xs, ym), (W - sl, H)
+        D.ligne(bras0, bras1, dt, 0, H, ext0=False)                  # le bras naît dans le fût
+        branche(D, (W - sl * 0.7, 0), dw, bras0, bras1, 0, u=0.56)  # la jambe naît dans le bras
         tete(D, W - sl, H, ep=dt * 1.4, conges=False); pied(D, W - sl * 0.7, ep=dw * 1.1, conges=False)
         return W
 
@@ -274,14 +292,18 @@ def fabriquer(P):
     @def_("G")
     def _(D):
         W = 680 * cu
+        cx, cy = W / 2, H / 2
         rx, ry = W / 2 - ex, (H + 2 * ov) / 2 - ey
-        D.trait(arc(W / 2, H / 2, rx, ry, 48, 330))
-        x, y = pol(W / 2, H / 2, rx, ry, 48)
-        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)
-        xr = W - ex; ys = H * 0.42
-        montant(D, xr, H * 0.08, ys, w * 0.92)
-        D.rect(xr - sl * 1.1, ys - ts, xr + se * 0.6, ys)
-        conge(D, xr - w * 0.46, ys - ts, -1, -1)
+        fin = 344
+        D.trait(arc(cx, cy, rx, ry, 48, fin))                         # le C ouvert : l'arc remonte vers le fût
+        x, y = pol(cx, cy, rx, ry, 48)
+        D.rect(x + ex * 0.55 - t, y - bk * 0.95, x + ex * 0.55, y + ey * 0.6)       # bec du haut, comme le C
+        xe, ye = pol(cx, cy, rx, ry, fin)
+        ys = H * 0.47; ef = w * 0.95
+        xr = xe + ef * 0.2
+        montant(D, xr, ye - 30, ys, ef)                                              # fût droit, noyé dans la panse
+        D.rect(xr - ef / 2 - se * 1.2, ys - ts, xr + ef / 2, ys)                     # barre : empattement tourné vers la gauche
+        conge(D, xr - ef / 2, ys - ts, -1, -1, min(BL, se * 1.2))
         return W
 
     @def_("D")
@@ -311,7 +333,7 @@ def fabriquer(P):
         W = 620 * cu; xs = sl; yb = H * 0.42
         montant(D, xs, 0, H); pied(D, xs); tete(D, xs, H, r=w / 2)
         panse(D, xs, H, yb, W * 0.90)
-        D.ligne((W * 0.40, yb), (W - se * 0.9, 0), dw * 0.9, 0, None, ext0=False)
+        D.ligne((W * 0.42, yb + t * 0.4), (W - se * 0.9, 0), dw * 0.9, 0, yb + t * 0.4, ext0=True)   # le haut de la jambe est coupé à plat, noyé dans la panse
         D.rect(W - se * 0.9 - dw * 0.2, 0, W, ts)
         return W
 
@@ -564,9 +586,10 @@ def fabriquer(P):
     def _(D):
         W = 470 * cu; xs = sl
         tige(D, xs, 0, ASC); pied(D, xs)
-        ym = XH * 0.34
-        D.ligne((xs + w / 2 - 4, ym), (W - sl, XH), dt, 0, XH, ext0=False)
-        D.ligne((W * 0.34, ym + (XH - ym) * 0.46), (W - sl * 0.75, 0), dw * 0.9, 0, XH, ext0=False)
+        ym = XH * 0.36
+        bras0, bras1 = (xs, ym), (W - sl, XH)
+        D.ligne(bras0, bras1, dt, 0, XH, ext0=False)
+        branche(D, (W - sl * 0.75, 0), dw * 0.9, bras0, bras1, 0, u=0.56)
         tete(D, W - sl, XH, ep=dt * 1.4, conges=False); pied(D, W - sl * 0.75, ep=dw, conges=False)
         return W
 
@@ -702,13 +725,14 @@ def fabriquer(P):
 
     @def_("five")
     def _(D):
-        W = 480 * cu; xl = ex + 30; yt = H * 0.60
-        D.rect(xl - w * 0.35, H - t, W * 0.90, H)
-        montant(D, xl, yt, H, w * 0.7)
-        ry = (yt - (-ov + ey)) / 2; cy = -ov + ey + ry
-        D.trait([(xl, yt - 4)] + arc(W / 2, cy, W / 2 - ex, ry, 132, -150))
-        x, y = pol(W / 2, cy, W / 2 - ex, ry, -150)
-        goutte(D, x + w * 0.08, y + w * 0.14, w * 0.38)
+        W = 480 * cu; yt = H * 0.60
+        rx = W / 2 - ex; ry = (yt - (-ov + ey)) / 2; cy = -ov + ey + ry
+        xs, ys = pol(W / 2, cy, rx, ry, 150)                      # le fût s'arrête là où commence la panse : un seul geste
+        D.rect(xs - w * 0.4, H - t, W * 0.90, H)
+        montant(D, xs, ys - 6, H, w * 0.7)
+        D.trait(arc(W / 2, cy, rx, ry, 150, -150))
+        x, y = pol(W / 2, cy, rx, ry, -150)
+        goutte(D, x + w * 0.04, y + w * 0.1, w * 0.36)
         return W
 
     @def_("six")
@@ -868,36 +892,36 @@ def fabriquer(P):
     def _(D):
         return P["space"]
 
-    # ---- ACCENTS (centrés sur x = 0, déplacés au montage) ---------------------------------------------------
-    y0, y1 = XH + (ASC - XH) * 0.38, XH + (ASC - XH) * 0.38 + 150
-    ea = max(dt * 1.6, 30)
-
-    def effile(D, bas, haut, e0, e1):
-        dx, dy = haut[0] - bas[0], haut[1] - bas[1]; L = math.hypot(dx, dy); nx, ny = -dy / L, dx / L
-        D.poly([(bas[0] + nx * e0 / 2, bas[1] + ny * e0 / 2), (haut[0] + nx * e1 / 2, haut[1] + ny * e1 / 2),
-                (haut[0] - nx * e1 / 2, haut[1] - ny * e1 / 2), (bas[0] - nx * e0 / 2, bas[1] - ny * e0 / 2)])
+    # ---- ACCENTS (centrés sur x = 0, posés SUR la ligne y = 0 ; construire.py les monte au-dessus de la lettre) ----
+    ah = 128                                   # hauteur des accents
+    tw = max(w * 0.5, 30) + 12                 # largeur du haut de l'aigu / du grave
+    pied_a = max(t * 0.5, 12)                  # largeur de la pointe
 
     @def_("acute")
     def _(D):
-        effile(D, (-45, y0), (55, y1), max(t * 0.5, 14), max(w * 0.55, ea)); return 0
+        D.poly([(-44, 0), (-44 + pied_a, 0), (34 + tw, ah), (34, ah)]); return 0
 
     @def_("grave")
     def _(D):
-        effile(D, (45, y0), (-55, y1), max(t * 0.5, 14), max(w * 0.55, ea)); return 0
+        D.poly([(44, 0), (44 - pied_a, 0), (-34 - tw, ah), (-34, ah)]); return 0
 
     @def_("circumflex")
     def _(D):
-        effile(D, (-95, y0), (0, y1), max(t * 0.5, 14), ea)
-        effile(D, (95, y0), (0, y1), max(t * 0.5, 14), ea * 1.1); return 0
+        c0, c1 = max(t * 0.55, 15), tw * 0.9
+        D.poly([(-100, 0), (0, ah), (100, 0), (100 - c0 * 1.3, 0), (0, ah - c1), (-100 + c0 * 1.3, 0)]); return 0
 
     @def_("dieresis")
     def _(D):
-        yy = (y0 + y1) / 2 + 6; rp = max(w * 0.40, 24)
-        D.trait([(-72, yy)], a=rp, b=rp); D.trait([(72, yy)], a=rp, b=rp); return 0
+        rp = max(w * 0.42, 27); yy = rp + 8
+        D.trait([(-74, yy)], a=rp, b=rp); D.trait([(74, yy)], a=rp, b=rp); return 0
 
     @def_("cedilla")
     def _(D):
-        D.trait([(-10, ts), (8, -50)] + arc(-4, -84, 40, 34, 90, -150), a=max(t * 0.55, 13), b=max(t * 0.55, 13), n=12)
+        e = max(t * 0.6, 15)
+        D.trait([(0, ts + 12), (0, -48)], a=e * 1.15, b=e * 1.15, n=12)                  # la tige
+        D.trait(arc(-34, -48, 34, 40, 0, -165, pas=8), a=e * 1.3, b=e * 1.3, n=12)         # le crochet : il continue la tige
+        x, y = pol(-34, -48, 34, 40, -165)
+        D.trait([(x, y)], a=e * 1.8, b=e * 1.8, n=14)                                      # la goutte du bout
         return 0
 
     return G

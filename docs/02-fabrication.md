@@ -7,7 +7,7 @@
 | Plein (`w`) · délié le plus fin (`2×nb`) | 100 · 22 | 70 · 30 |
 | Axe (inclinaison de la plume `ang`) | 22° | 22° |
 | Capitales / minuscules / ascendantes | 650 / 405 / 720 | 650 / 425 / 720 |
-| Fichier | `SaemuelleSerifTitre-Regular.ttf` (25,5 Ko) · `.woff2` (10,2 Ko) | `SaemuelleSerifTexte-Regular.ttf` (26,2 Ko) · `.woff2` (10,6 Ko) |
+| Fichier | `SaemuelleSerifTitre-Regular.ttf` (25,4 Ko) · `.woff2` (10,2 Ko) | `SaemuelleSerifTexte-Regular.ttf` (26,1 Ko) · `.woff2` (10,6 Ko) |
 
 Les deux s'inspirent du *Grimoire*, le système graphique de la bijouterie, qui associe Cormorant Garamond (titres fins) et EB Garamond (texte). **Aucun contour n'est tiré de ces polices** : elles n'ont servi que de direction d'ambiance.
 
@@ -45,7 +45,7 @@ fonts/SaemuelleSerifTitre-Regular.{ttf,woff2}   fonts/SaemuelleSerifTexte-Regula
 
 ## Ce que l'œil a corrigé (journal de mise au point)
 
-Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond.)
+Chaque défaut ci-dessous a été vu sur un rendu, puis corrigé dans le code. C'est la partie la plus instructive. (1 à 7 : version Didot, toujours valables ; 8 à 11 : passage au Garamond ; 12 à 15 : reprises de G, K, k, R, 5 et des accents.)
 
 1. **Empattements invisibles.** Leur longueur était mesurée depuis le *centre* du trait : avec un plein épais, l'empattement ne débordait presque pas. Il est maintenant mesuré depuis le *bord* (`se`).
 2. **Trous après `t` et `f`.** Les largeurs étaient fixées à la main. Elles sont maintenant **calculées sur le dessin réel** (boîte englobante + marges).
@@ -64,6 +64,10 @@ La première version serif était un Didot. Jugée pas assez belle, elle a été
 9. **Pas de congés sous les diagonales.** Un congé est fait pour un fût vertical ; sous un `V` ou un `A`, il flottait à côté du trait. Les 14 empattements diagonaux sont posés sans congé.
 10. **Le `U`**, plein à gauche, délié à droite : balayer une plume épaisse jusque dans un fût fin laissait toujours un ergot. La panse est désormais dessinée comme un **croissant exact** : bord extérieur elliptique, épaisseur fonction de l'angle (pleine en bas à gauche, déliée en remontant). La plume simulée n'est pas obligatoire partout : quand elle ne suffit pas, on dessine la forme.
 11. **Barre du `e`** et **becs du `S`** : la barre dépassait de la panse, les petits rectangles terminaux du `S` flottaient. Barre raccourcie, rectangles supprimés : l'arc seul, bien orienté, suffit.
+12. **`K` et `k` : un ergot à la naissance de la jambe.** Une jambe tirée au trait épais a un bout carré dont un coin dépassait du bras. La jambe est maintenant coupée *le long de l'axe du bras* (`branche()`), donc entièrement noyée dedans. Même principe pour la jambe du `R` : son haut est coupé à plat, dans la panse.
+13. **`G` : trois pièces qui ne se rejoignaient pas.** Arc, fût et congé étaient posés séparément. L'arc remonte désormais jusqu'à 344° et le fût *prolonge* sa courbe (même épaisseur, même axe), avec l'empattement tourné vers la gauche.
+14. **Accents trop petits, trop hauts, mal pointés.** Ils sont maintenant dessinés posés sur y = 0 (aigu et grave : pointe fine en bas, haut plus plein ; circonflexe : chevron plus épais au sommet ; tréma : points plus gros) et `construire.py` les monte à 58 unités au-dessus de la hauteur de la lettre (x-height ou capitale). Avant, sur une capitale, l'accent sortait du cadre. La cédille est un vrai crochet qui continue sa tige.
+15. **Le `5`** : fût et panse ne se rencontraient pas. Le fût s'arrête maintenant exactement où la panse commence.
 
 ## Le nom : Sæmuelle Serif
 

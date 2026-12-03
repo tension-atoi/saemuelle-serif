@@ -76,7 +76,7 @@ def construire(P, sortie):
     largeurs[".notdef"] = round(W0 + 40)
 
     for nom, (base, acc) in COMPOSES.items():
-        dy = 0 if acc == "cedilla" else (H - XH if base[0].isupper() else 0)
+        dy = 0 if acc == "cedilla" else (H if base[0].isupper() else XH) + 58     # l'accent se pose 58 au-dessus de la lettre
         dx = largeurs[base] / 2 - 200
         if acc == "cedilla" and base in ("c", "C"):
             dx += 0.06 * largeurs[base]
