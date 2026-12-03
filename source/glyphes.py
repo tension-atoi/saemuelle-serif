@@ -1593,15 +1593,47 @@ def fabriquer(P):
 
     @def_("eth")
     def _(D):
-        """ð : une panse ronde dont le flanc droit remonte en crosse vers la gauche, barrée."""
+        """ð : une panse ronde, et une crosse en arc d'ellipse qui part tangente au flanc droit de la panse,
+        monte jusqu'à la hauteur des ascendantes, se replie vers la gauche et finit en goutte (comme le haut du c) ;
+        une barre fine la traverse."""
         W = 470 * cu
         D.anneau(0, -ov, W, XH * 0.96 + ov)
-        cx, cy, rx, ry = W / 2, XH * 0.48, W / 2 - ex, XH * 0.48 + ov - ey
-        # crosse : part tangente au flanc droit de la panse, monte et se replie vers la gauche, finie en goutte
-        crosse = spline_c2([pol(cx, cy, rx, ry, -15), pol(cx, cy, rx, ry, 0), pol(cx, cy, rx, ry, 15),
-                            (W * 0.86, XH * 1.02), (W * 0.68, ASC * 0.86), (W * 0.34, ASC - ey - 6)], 12)[24:]
-        D.trait(crosse)                                                      # bout net, coupé par la plume
-        D.ligne((W * 0.38, ASC * 0.66), (W * 0.88, ASC * 0.82), max(t * 1.0, 15), ext0=False, ext1=False)
+        cy = XH * 0.48
+        cx2, rx2 = W * 0.42, W * 0.58 - ex
+        ry2 = ASC - ey - cy
+        D.trait(arc(cx2, cy, rx2, ry2, 0, 104))      # part à 0° : même point et même tangente que le flanc de la panse
+        goutte_arc(D, cx2, cy, rx2, ry2, 118, -1, w * 0.36, k=0.15)
+        xb, yb = pol(cx2, cy, rx2, ry2, 52)
+        D.ligne((xb - W * 0.24, yb - 40), (xb + W * 0.16, yb + 26), max(t * 1.0, 15), ext0=False, ext1=False)
+        return W
+
+    # ---- EUROPE CENTRALE (2.009) : les lettres qui ne sont pas une base + accent --------------------------------
+    def barre_oblique(D, xc, yc, L=None):
+        L = w * 2.6 if L is None else L
+        D.ligne((xc - L / 2, yc - L * 0.28), (xc + L / 2, yc + L * 0.28), max(t * 1.15, 16), ext0=False, ext1=False)
+
+    @def_("Lslash")
+    def _(D):
+        W = reprendre(D, "L")
+        barre_oblique(D, sl, H * 0.46)
+        return W
+
+    @def_("lslash")
+    def _(D):
+        W = reprendre(D, "l")
+        barre_oblique(D, sl, ASC * 0.55, L=w * 2.4)
+        D.chasse = (min(0, sl - w * 1.3), max(W, sl + w * 1.3))           # la barre déborde : on lui fait place
+        return W
+
+    @def_("Dcroat")
+    def _(D):
+        return reprendre(D, "Eth")
+
+    @def_("dcroat")
+    def _(D):
+        W = reprendre(D, "d")
+        xs = W - sl
+        D.rect(xs - w / 2 - 110, ASC * 0.80 - t * 0.5, xs + w / 2 + 30, ASC * 0.80 + t * 0.5)
         return W
 
     # ---- ACCENTS (centrés sur x = 0, posés SUR la ligne y = 0 ; construire.py les monte au-dessus de la lettre) ----
@@ -1648,5 +1680,50 @@ def fabriquer(P):
                                                    for u in (2 * math.pi * j / 24 for j in range(24)))]
         D.poly(enveloppe(bille + bouts))
         return 0
+
+    # ---- accents d'Europe centrale (2.009) ----
+    @def_("caron")
+    def _(D):
+        c0, c1 = max(t * 0.55, 15), tw * 0.9
+        D.poly([(-100, ah), (0, 0), (100, ah), (100 - c0 * 1.3, ah), (0, c1), (-100 + c0 * 1.3, ah)]); return 0
+
+    @def_("breve")
+    def _(D):
+        D.trait(arc(0, ah * 0.95, 82, ah * 0.78, 196, 344), a=max(w * 0.30, 16), b=max(t * 0.5, 10), n=12); return 0
+
+    @def_("dotaccent")
+    def _(D):
+        rp = max(w * 0.42, 27); D.trait([(0, rp + 8)], a=rp, b=rp); return 0
+
+    @def_("hungarumlaut")
+    def _(D):
+        for x0 in (-62, 56):
+            D.poly([(x0 - 30, 0), (x0 - 30 + pied_a, 0), (x0 + 34 + tw * 0.85, ah), (x0 + 34, ah)])
+        return 0
+
+    @def_("ogonek")
+    def _(D):
+        """Ogonek : un crochet qui pend sous la lettre, plein en haut, effilé en bas, tourné vers la droite."""
+        e = max(t * 0.95, 21)
+        ch = spline_c2([(0, 8), (-12, -36), (-10, -90), (22, -120), (66, -114)], 10)
+        n = len(ch) - 1
+        for k_, (p_, q_) in enumerate(zip(ch, ch[1:])):
+            r = e * (1.30 - 0.95 * (k_ / n) ** 1.3)
+            D.trait([p_, q_], a=r, b=r, n=16)
+        return 0
+
+    def petite_virgule(D, cx, cy):
+        r = r_pt * 0.72
+        D.trait([(cx, cy)], a=r, b=r)
+        D.poly([(cx + r * 0.9, cy), (cx - r * 0.2, cy - r), (cx - r * 1.1, cy - r * 3.4), (cx + r * 0.3, cy - r * 1.8)])
+
+    @def_("commaaccent")
+    def _(D):
+        petite_virgule(D, 0, -60 - r_pt * 0.72); return 0
+
+    @def_("caronvert")
+    def _(D):
+        """Le caron de ď ť ľ Ľ : une petite virgule posée à droite du fût."""
+        petite_virgule(D, 0, ah - r_pt * 0.72); return 0
 
     return G

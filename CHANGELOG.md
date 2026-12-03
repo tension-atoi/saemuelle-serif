@@ -2,6 +2,11 @@
 
 Chaque version est publiée comme *release* GitHub (zip : `.ttf`, `.woff2`, `OFL.txt`, `README.md`). Le détail de chaque correction, avec le pourquoi, est dans le [journal de fabrication](docs/02-fabrication.md).
 
+## 2.009
+- **Europe centrale** : polonais, tchèque, slovaque, hongrois, croate, slovène, roumain, turc (57 lettres, six accents nouveaux : `ˇ ˘ ˙ ˝ ˛` et virgule souscrite).
+- **Chiffres tabulaires** (`tnum`) : tous de même chasse, pour aligner des prix en colonne.
+- **`ð`** redessiné : crosse en arc qui naît dans le flanc de la panse, finie en goutte.
+
 ## 2.008
 - **Latin-1 complet** : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ` (214 glyphes).
 - **Ligatures `ff ffi ffl`** dessinées d'un tenant : le crochet du premier f devient une arche qui descend dans le fût suivant (plus de goutte qui heurte le second f).

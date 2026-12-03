@@ -134,6 +134,11 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **Toutes les ligatures f** (`fi fl ff ffi ffl`) sont dessinées dans `glyphes.py` ; `construire.py` n'assemble plus rien. Quand un f est suivi d'un fût (`ff`, `fl`), son crochet devient une **arche**, la même que celle du `n` : à 0° le trait est vertical et a l'épaisseur du fût, d'où un raccord sans cran (avant, la goutte du premier f heurtait le second, et le `fl` gardait un petit cran en Texte).
     - **`£`** : la base part d'une goutte à gauche et ondule jusqu'à la droite.
     - **Latin-1 complet** : `¢ ¤ ¥ ¦ ª ¬ ¯ µ ¶ ¹ ² ³ º ¼ ½ ¾ Ð ð Þ þ`. Le trait d'union conditionnel (U+00AD) reste volontairement absent : invisible, il est géré par les logiciels eux-mêmes, et Font Bakery déconseille de le dessiner. Exposants, ordinaux et fractions réutilisent les chiffres et les lettres à l'échelle (`reprendre()`) ; `¢ ¥ µ Ð` partent de `c Y u D` ; `Þ þ ð ¶ ¤` sont dessinés.
+30. **Europe centrale, chiffres tabulaires, `ð` refait (v2.009).**
+    - **Six accents nouveaux** : caron `ˇ`, brève `˘`, point `˙`, double aigu `˝`, ogonek `˛` (crochet plein en haut, effilé en bas) et virgule souscrite. Le caron de `ď ť ľ Ľ` est une petite virgule posée à droite du fût, comme le veut l'usage tchèque et slovaque.
+    - **57 lettres** pour le polonais, le tchèque, le slovaque, le hongrois, le croate, le slovène, le roumain et le turc : presque toutes par composition (`construire.py`, table `_EC`) ; `Ł ł Đ đ` sont dessinées (barre oblique ou barre sur la hampe). Les composées héritent du crénage de leur lettre de base.
+    - **Chiffres tabulaires** (`tnum`) : `zero.tnum` à `nine.tnum`, même chasse pour les dix (celle du plus large), dessin centré. Pour aligner des prix en colonne : `font-variant-numeric: tabular-nums`.
+    - **`ð`** : la crosse est maintenant un arc d'ellipse qui part à 0°, au même point et avec la même tangente que le flanc de la panse : plus de bosse au raccord. Elle finit en goutte, comme le haut du `c`.
 
 ## Le nom : Sæmuelle Serif
 
@@ -153,9 +158,9 @@ La direction a ensuite changé pour se rapprocher de l'identité serif de la bij
 ## Limites connues / suites possibles
 
 - **Crénage optique, pas manuel** : aucune paire n'a été corrigée à la main ; des cas particuliers (`Th`, `Ty` en italique, chiffres proportionnels) mériteraient un coup d'œil humain.
-- **Chiffres tous de même chasse ?** Non : ils sont proportionnels, pas tabulaires (un `1` est plus étroit). Une fonction `tnum` est une suite possible.
+- **Chiffres** : proportionnels par défaut (un `1` est plus étroit) ; tabulaires avec la fonction `tnum`.
 - **Ligatures limitées à f** : `fi fl ff ffi ffl`, toutes dessinées d'un tenant. Pas de `ct`, `st` ni de `Th`.
 - **Un seul style** chacune : pas d'italique ni de gras.
-- Couverture : **Latin-1 complet** (tous les caractères de U+0020 à U+00FF, sauf le trait d'union conditionnel, invisible), plus `œ Œ ı`, les guillemets et tirets typographiques, `… € ‹ › ‚ „` et les ligatures f. Manquent : polonais, tchèque, turc et autres langues d'Europe centrale, grec, cyrillique, flèches ; exposants et fractions au-delà de ¹ ² ³ ¼ ½ ¾.
+- Couverture : **Latin-1 complet** (sauf le trait d'union conditionnel, invisible) et les lettres du **polonais, tchèque, slovaque, hongrois, croate, slovène, roumain et turc** ; plus `œ Œ ı`, guillemets et tirets typographiques, `… € ‹ › ‚ „`, ligatures f. Manquent : baltes (letton, lituanien), maltais, grec, cyrillique, flèches.
 - Validation faite : `outils/verifier.py` (18 contrôles), aller-retour `ttx`, rendu FreeType/HarfBuzz, **OTS** (le filtre de Chrome et Firefox) : passe ; **Font Bakery** (`check-universal`, police par police) : 0 échec ; au plus 1 avertissement (nombre de contours de certains glyphes, attendu pour un dessin fait de traits de plume fusionnés).
 - **Pas de hinting** : on déclare la table `gasp` (lissage à toutes les tailles) et un `prep` minimal (« smart dropout »), ce qui suffit sur écrans modernes ; l'affichage en très petite taille sous Windows n'est pas optimisé.

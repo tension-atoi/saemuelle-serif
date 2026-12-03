@@ -17,11 +17,13 @@ from crenage import paires
 from courbes import courbes
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
-VERSION = "2.008"
+VERSION = "2.009"
 COPYRIGHT = 'Copyright 2026 SP Joaillerie, with Reserved Font Names "Sæmuelle" and "Saemuelle".'
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
            "This license is available with a FAQ at: https://openfontlicense.org")
-ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla", "tilde", "ring"}
+ACCENTS = {"acute", "grave", "circumflex", "dieresis", "cedilla", "tilde", "ring",
+           "caron", "breve", "dotaccent", "hungarumlaut", "ogonek", "commaaccent", "caronvert"}
+ACCENTS_BAS = {"cedilla", "ogonek", "commaaccent"}
 COMPOSES = {
     "agrave": ("a", "grave"), "acircumflex": ("a", "circumflex"), "adieresis": ("a", "dieresis"),
     "eacute": ("e", "acute"), "egrave": ("e", "grave"), "ecircumflex": ("e", "circumflex"), "edieresis": ("e", "dieresis"),
@@ -46,6 +48,15 @@ for _b, _accs in _LATIN.items():
         for _a in _accs:
             _nom = ("i" if _bb == "dotlessi" else _bb) + _a
             COMPOSES.setdefault(_nom, (_bb, _a))
+
+# Europe centrale (polonais, tchèque, slovaque, hongrois, croate, slovène, roumain, turc) : composition aussi
+_EC = {"caron": "CcDEeNnRrSsTZz", "acute": "CcNnSsZzRrLl", "ogonek": "AaEe", "dotaccent": "ZzI", "hungarumlaut": "OoUu",
+       "ring": "Uu", "breve": "AaGg", "cedilla": "Ss", "commaaccent": "SsTt"}
+for _a, _bs in _EC.items():
+    for _b in _bs:
+        COMPOSES.setdefault(_b + _a, (_b, _a))
+COMPOSES.update({"dcaron": ("d", "caronvert"), "lcaron": ("l", "caronvert"), "Lcaron": ("L", "caronvert"),
+                 "tcaron": ("t", "caronvert")})
 
 
 def panose(P):
@@ -151,15 +162,34 @@ def construire(P, sortie):
     glyphes[".notdef"] = contour([[(40, 0), (40, H), (W0, H), (W0, 0)], [(80, 40), (W0 - 40, 40), (W0 - 40, H - 40), (80, H - 40)]])
     largeurs[".notdef"] = round(W0 + 40)
 
+    ASC = P["ASC"]
+    OGONEK = {"a": 0.80, "e": 0.66, "A": 0.88, "E": 0.72}           # où l'ogonek s'accroche (fraction de la chasse)
     for nom, (base, acc) in COMPOSES.items():
-        dy = 0 if acc == "cedilla" else (H if base[0].isupper() else XH) + 58     # l'accent se pose 58 au-dessus de la lettre
-        dx = largeurs[base] / 2 - 200
+        larg_ = largeurs[base]
+        haut = H if base[0].isupper() else (ASC if base in ("l", "b", "d", "h", "k") else XH)
+        dy = 0 if acc in ACCENTS_BAS else haut + 58                  # l'accent se pose 58 au-dessus de la lettre
+        dx = larg_ / 2 - 200
         if acc == "cedilla" and base in ("c", "C"):
-            dx += 0.06 * largeurs[base]
+            dx += 0.06 * larg_
+        if acc == "ogonek":
+            dx = larg_ * OGONEK[base] - 200
+        if acc == "caronvert":                                       # ď ľ ť Ľ : virgule à droite du fût, sans monter
+            dy = {"d": ASC, "l": ASC, "L": H, "t": XH * 1.2 + P["w"] * 0.75}[base] - 128
+            dx = (larg_ * 0.48 if base == "L" else larg_ - 6) - 200
+            if base != "L":
+                larg_ += 64 if base != "t" else 40
         pen = TTGlyphPen(glyphes)
         pen.addComponent(base, (1, 0, 0, 1, 0, 0))
         pen.addComponent(acc, (1, 0, 0, 1, round(dx), round(dy)))
-        glyphes[nom], largeurs[nom] = pen.glyph(), largeurs[base]
+        glyphes[nom], largeurs[nom] = pen.glyph(), round(larg_)
+
+    # chiffres tabulaires (fonction OpenType tnum) : même chasse pour les dix, le dessin centré dedans
+    CHIFFRES = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    l_tab = max(largeurs[c] for c in CHIFFRES)
+    for c in CHIFFRES:
+        pen = TTGlyphPen(glyphes)
+        pen.addComponent(c, (1, 0, 0, 1, round((l_tab - largeurs[c]) / 2), 0))
+        glyphes[c + ".tnum"], largeurs[c + ".tnum"] = pen.glyph(), l_tab
 
     ordre = [".notdef"] + sorted(n for n in glyphes if n != ".notdef")
     cmap = {AGL2UV[n]: n for n in ordre if n in AGL2UV}
@@ -168,7 +198,8 @@ def construire(P, sortie):
             cmap[ord(n)] = n
     cmap.update({0xFB00: "f_f", 0xFB01: "f_i", 0xFB02: "f_l", 0xFB03: "f_f_i", 0xFB04: "f_f_l"})
     cmap.update({0x20: "space", 0xA0: "space", 0x27: "quotesingle", 0x131: "dotlessi", 0x153: "oe", 0x152: "OE",
-                 0xB9: "onesuperior", 0xB2: "twosuperior", 0xB3: "threesuperior"})
+                 0xB9: "onesuperior", 0xB2: "twosuperior", 0xB3: "threesuperior",
+                 0x218: "Scommaaccent", 0x219: "scommaaccent", 0x21A: "Tcommaaccent", 0x21B: "tcommaaccent"})
 
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(ordre)
@@ -186,7 +217,7 @@ def construire(P, sortie):
     }, mac=False)
     fb.setupOS2(version=4, sTypoAscender=960, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=1010, usWinDescent=320,
                 sxHeight=XH, sCapHeight=H, fsType=0, achVendID="NONE", usWeightClass=400,
-                fsSelection=0x00C0, ulCodePageRange1=0x00000001, ulCodePageRange2=0,   # Regular + USE_TYPO_METRICS ; Latin 1 (cp1252)
+                fsSelection=0x00C0, ulCodePageRange1=0x00000013, ulCodePageRange2=0,   # Regular + USE_TYPO_METRICS ; Latin 1, Latin 2, turc
                 sFamilyClass=0x0102, panose=panose(P))                                  # classe 1 « Oldstyle Serifs », sous-classe 2 « Garalde »
     fb.updateHead(fontRevision=float(VERSION))
     fb.setupPost()
@@ -224,6 +255,7 @@ def construire(P, sortie):
     fea = ("languagesystem DFLT dflt;\nlanguagesystem latn dflt;\n"
            "feature liga {\n    sub f f i by f_f_i;\n    sub f f l by f_f_l;\n    sub f f by f_f;\n"
            "    sub f i by f_i;\n    sub f l by f_l;\n} liga;\n"
+           "feature tnum {\n" + "".join(f"    sub {c} by {c}.tnum;\n" for c in CHIFFRES) + "} tnum;\n"
            "feature kern {\n" + "\n".join(lignes) + "\n} kern;\n")
     larg = lambda n_: f["hmtx"][n_][0]
     carets = "".join(f"    LigatureCaretByPos {n_} {' '.join(str(round(larg(n_) * (k + 1) / m)) for k in range(m - 1))};\n"
