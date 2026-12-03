@@ -110,6 +110,11 @@ Les lettres accentuées héritent des valeurs de leur lettre de base (`é` comme
     - **`g`** : oreille en drapeau délié terminé par une goutte, au lieu d'un rectangle.
     - **`« » ‹ ›`** : chevrons dessinés comme un polygone net (branche du haut déliée, du bas pleine, bouts coupés à l'horizontale).
     - **Gouttes** (`a c f r y 2 3 5 ? & ß J j 6`) : la goutte s'enveloppe avec quelques positions de la plume le long de la fin du trait (`le_long()`) : plus de creux entre la bille et la courbe.
+25. **Seconde passe : `a`, `3`, `U`, et les gouttes (v2.004).**
+    - **Vraies gouttes** (`goutte_arc()`) pour `a c f r 2 3 5 ?` : le trait s'arrête 14° avant la fin, puis des plumes de plus en plus petites, enveloppées avec la bille, l'amincissent jusqu'à elle. La bille est ronde, posée dans le prolongement du trait ; fini le bec de plume qui dépassait.
+    - **`3`** : la panse du bas repart sous la langue du milieu, la jonction est pleine.
+    - **`U`** : vrai pied à congé sous le fût droit (au lieu d'un petit éperon), raccord du fût gauche sans marche.
+    - **Cédille** : un seul trait (spline) qui descend, s'enroule et finit en goutte, au lieu de trois morceaux de plume ronde.
 
 ## Le nom : Sæmuelle Serif
 
